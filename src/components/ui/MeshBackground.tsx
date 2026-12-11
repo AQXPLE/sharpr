@@ -2,57 +2,64 @@
 
 import React from "react";
 
+/**
+ * Studio atmospheric stage:
+ * Deep Onyx Black (#01010D) canvas infused with a dramatic Electric Indigo (#6331FB)
+ * spotlight stage, a whisper of Tropical Mint (#88F9C0) edge light, and analog film grain.
+ */
 export function MeshBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#FDFBFF]"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#01010D]"
     >
-      {/* Top-left electric purple / violet mesh orb */}
+      {/* Dramatic top-center Electric Indigo stage wash (echoing the reference poster) */}
       <div
-        className="animate-float absolute -left-32 -top-32 h-[520px] w-[520px] rounded-full opacity-35 blur-[110px]"
+        className="absolute -top-[22%] left-1/2 h-[680px] w-[1150px] -translate-x-1/2 rounded-full opacity-75 blur-[135px]"
         style={{
           background:
-            "radial-gradient(circle, rgba(124,58,237,0.75) 0%, rgba(168,85,247,0.35) 55%, transparent 75%)",
+            "radial-gradient(ellipse at center, #6331FB 0%, rgba(99, 49, 251, 0.45) 42%, rgba(1, 1, 13, 0) 75%)",
         }}
       />
 
-      {/* Top-right vivid pink / tangerine mesh orb */}
+      {/* Secondary asymmetric indigo pool */}
       <div
-        className="animate-float-delayed absolute -right-24 -top-16 h-[500px] w-[500px] rounded-full opacity-35 blur-[115px]"
+        className="absolute -left-40 top-[42%] h-[520px] w-[520px] rounded-full opacity-30 blur-[140px]"
         style={{
           background:
-            "radial-gradient(circle, rgba(255,107,44,0.7) 0%, rgba(236,72,153,0.5) 50%, transparent 75%)",
+            "radial-gradient(circle, #6331FB 0%, rgba(99, 49, 251, 0) 72%)",
         }}
       />
 
-      {/* Mid-page magenta / amber warm glow */}
+      {/* Subtle Tropical Mint rim light at lower right */}
       <div
-        className="animate-float absolute left-1/2 top-[38%] h-[460px] w-[640px] -translate-x-1/2 rounded-full opacity-25 blur-[130px]"
+        className="absolute -bottom-48 right-[-10%] h-[460px] w-[540px] rounded-full opacity-[0.11] blur-[140px]"
         style={{
           background:
-            "radial-gradient(circle, rgba(236,72,153,0.6) 0%, rgba(255,184,0,0.35) 55%, transparent 78%)",
+            "radial-gradient(circle, #88F9C0 0%, rgba(136, 249, 192, 0) 70%)",
         }}
       />
 
-      {/* Bottom electric violet accent */}
-      <div
-        className="animate-float-delayed absolute -bottom-36 left-1/4 h-[420px] w-[520px] rounded-full opacity-25 blur-[120px]"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(139,92,246,0.65) 0%, rgba(255,46,147,0.3) 55%, transparent 78%)",
-        }}
-      />
+      {/* Crisp architectural vertical hairlines (editorial grid) */}
+      <div className="mx-auto flex h-full max-w-6xl justify-between px-6 opacity-[0.035]">
+        <div className="h-full w-px bg-white" />
+        <div className="hidden h-full w-px bg-white md:block" />
+        <div className="hidden h-full w-px bg-white lg:block" />
+        <div className="h-full w-px bg-white" />
+      </div>
 
-      {/* Subtle architectural dot matrix for crisp visual texture */}
-      <div
-        className="absolute inset-0 opacity-[0.28]"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(124, 58, 237, 0.16) 1px, transparent 1px)",
-          backgroundSize: "26px 26px",
-        }}
-      />
+      {/* Analog SVG film grain overlay to break digital gradient banding */}
+      <svg className="absolute inset-0 h-full w-full opacity-[0.035] mix-blend-overlay">
+        <filter id="sharpr-grain">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.82"
+            numOctaves="3"
+            stitchTiles="stitch"
+          />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#sharpr-grain)" />
+      </svg>
     </div>
   );
 }

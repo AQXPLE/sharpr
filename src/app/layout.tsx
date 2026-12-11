@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Anton,
+  Instrument_Serif,
+  DM_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { SharpRProvider } from "@/context/SharpRContext";
 import { MeshBackground } from "@/components/ui/MeshBackground";
@@ -8,24 +13,39 @@ import { Footer } from "@/components/layout/Footer";
 import { UpgradeModal } from "@/components/modals/UpgradeModal";
 import { CloudAuthModal } from "@/components/modals/CloudAuthModal";
 
-const spaceGrotesk = Space_Grotesk({
+const anton = Anton({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-space-grotesk",
+  weight: ["400"],
+  variable: "--font-anton",
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-plus-jakarta",
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "SharpR — Get Sharper Every Day",
+  title: "SharpR. — Cognitive Benchmarks Against Yesterday's You",
   description:
-    "High-energy daily brain training focused on YOUR cognitive progress over time. Reaction Time, Number Memory, Visual Memory, and your daily composite Brain Score.",
+    "Daily reflex, digit span, and spatial memory benchmarks built around your own trajectory over time.",
 };
 
 export default function RootLayout({
@@ -36,9 +56,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${plusJakarta.variable}`}
+      className={`${anton.variable} ${instrumentSerif.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="flex min-h-screen flex-col">
+      <body className="flex min-h-screen flex-col bg-onyx text-chalk">
         <SharpRProvider>
           <MeshBackground />
           <Navbar />

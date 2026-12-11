@@ -30,20 +30,22 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   if (pt.score === null) return null;
 
   return (
-    <div className="rounded-2xl border border-purple-100 bg-white/95 px-4 py-3 shadow-xl backdrop-blur-md">
-      <div className="text-[11px] font-extrabold uppercase tracking-wider text-ink-subtle">
+    <div className="rounded-2xl border border-mint/30 bg-onyx/95 px-4 py-3 shadow-panel backdrop-blur-md">
+      <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-muted">
         {pt.label}
       </div>
-      <div className="mt-0.5 flex items-baseline gap-1.5">
-        <span className="bg-gradient-to-r from-electric-purple to-electric-pink bg-clip-text font-display text-2xl font-bold text-transparent">
+      <div className="mt-1 flex items-baseline gap-2">
+        <span className="font-display text-3xl tracking-wide text-mint">
           {pt.score}
         </span>
-        <span className="text-xs font-bold text-ink-muted">Brain Score</span>
+        <span className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+          BRAIN SCORE
+        </span>
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-2 text-[11px] font-semibold text-ink-muted">
-        {pt.reactionScore !== null && <span>⚡ {pt.reactionScore}</span>}
-        {pt.numberScore !== null && <span># {pt.numberScore}</span>}
-        {pt.visualScore !== null && <span>▦ {pt.visualScore}</span>}
+      <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[10px] text-chalk-muted">
+        {pt.reactionScore !== null && <span>RFX {pt.reactionScore}</span>}
+        {pt.numberScore !== null && <span>DIG {pt.numberScore}</span>}
+        {pt.visualScore !== null && <span>SPT {pt.visualScore}</span>}
       </div>
     </div>
   );
@@ -65,40 +67,42 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
   ].filter((v): v is string => Boolean(v));
 
   return (
-    <div className="rounded-3xl border border-white/90 bg-white/85 p-6 shadow-card backdrop-blur-xl sm:p-7">
+    <div className="rounded-3xl border border-white/12 bg-onyx-surface/90 p-6 shadow-panel backdrop-blur-xl sm:p-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
-              Brain Score · Last 30 Days
+          <div className="flex items-center gap-3">
+            <h2 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">
+              BRAIN SCORE{" "}
+              <span className="font-serif lowercase italic tracking-normal text-mint">
+                last 30 days
+              </span>
             </h2>
             {delta >= 0 && (
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
-                +{delta} pts
+              <span className="rounded-full bg-mint/15 px-3 py-0.5 font-mono text-[11px] font-bold text-mint">
+                +{delta} PTS
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs font-medium text-ink-muted sm:text-sm">
-            Your composite daily sharpness across Reflex, Working Memory &amp;
-            Spatial Recall
+          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-chalk-subtle">
+            Composite daily index // Reflex · Digit Span · Spatial Matrix
           </p>
         </div>
 
-        {/* Range selector with Pro-gated longer horizons */}
-        <div className="inline-flex self-start rounded-xl bg-purple-950/[0.05] p-1 text-xs font-bold sm:self-auto">
-          <span className="rounded-lg bg-white px-3 py-1.5 text-ink shadow-sm">
+        {/* Horizon Pills */}
+        <div className="inline-flex self-start rounded-full border border-white/12 bg-onyx p-1 font-mono text-[11px] sm:self-auto">
+          <span className="rounded-full bg-indigo-electric px-3.5 py-1 font-bold text-white">
             30D
           </span>
-          {(["90D", "1Y", "All"] as const).map((range) => (
+          {(["90D", "1Y", "ALL"] as const).map((range) => (
             <button
               key={range}
               type="button"
-              onClick={() => openUpgradeModal(`${range} Historical Trends`)}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-ink-muted transition hover:text-electric-purple"
+              onClick={() => openUpgradeModal(`${range} Archive`)}
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-chalk-muted transition hover:text-mint"
             >
               <span>{range}</span>
               {!state.proPreviewUnlocked && (
-                <Lock className="h-3 w-3 text-electric-pink" />
+                <Lock className="h-2.5 w-2.5 text-mint/70" />
               )}
             </button>
           ))}
@@ -107,7 +111,7 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
 
       <div className="mt-6 h-[270px] w-full">
         {!isHydrated ? (
-          <div className="h-full w-full animate-pulse rounded-2xl bg-purple-100/50" />
+          <div className="h-full w-full animate-pulse rounded-2xl bg-white/[0.04]" />
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
@@ -116,38 +120,38 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
             >
               <defs>
                 <linearGradient id="sharprLineGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#7C3AED" />
-                  <stop offset="55%" stopColor="#EC4899" />
-                  <stop offset="100%" stopColor="#FF6B2C" />
+                  <stop offset="0%" stopColor="#6331FB" />
+                  <stop offset="65%" stopColor="#88F9C0" />
+                  <stop offset="100%" stopColor="#A8FFD2" />
                 </linearGradient>
                 <linearGradient id="sharprFillGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#EC4899" stopOpacity={0.22} />
-                  <stop offset="100%" stopColor="#7C3AED" stopOpacity={0.01} />
+                  <stop offset="0%" stopColor="#6331FB" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="#01010D" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid
-                strokeDasharray="4 4"
+                strokeDasharray="3 5"
                 vertical={false}
-                stroke="rgba(124, 58, 237, 0.1)"
+                stroke="rgba(255, 255, 255, 0.08)"
               />
               <XAxis
                 dataKey="label"
                 ticks={xTicks}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "#8A80A3", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "#9A9AB8", fontSize: 11, fontFamily: "monospace" }}
               />
               <YAxis
                 domain={["dataMin - 40", "dataMax + 35"]}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "#8A80A3", fontSize: 11, fontWeight: 600 }}
+                tick={{ fill: "#5E5E80", fontSize: 11, fontFamily: "monospace" }}
               />
               <Tooltip
                 content={<CustomTooltip />}
                 cursor={{
-                  stroke: "rgba(236, 72, 153, 0.3)",
-                  strokeWidth: 2,
+                  stroke: "rgba(136, 249, 192, 0.35)",
+                  strokeWidth: 1.5,
                   strokeDasharray: "4 4",
                 }}
               />
@@ -156,19 +160,19 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
                 dataKey="score"
                 connectNulls
                 stroke="url(#sharprLineGrad)"
-                strokeWidth={3.5}
+                strokeWidth={3}
                 fill="url(#sharprFillGrad)"
                 dot={{
-                  r: 3.5,
-                  fill: "#FFFFFF",
-                  stroke: "#EC4899",
-                  strokeWidth: 2.2,
+                  r: 3,
+                  fill: "#01010D",
+                  stroke: "#88F9C0",
+                  strokeWidth: 2,
                 }}
                 activeDot={{
-                  r: 7,
-                  fill: "#FF6B2C",
-                  stroke: "#FFFFFF",
-                  strokeWidth: 2.5,
+                  r: 6.5,
+                  fill: "#88F9C0",
+                  stroke: "#01010D",
+                  strokeWidth: 2,
                 }}
                 animationDuration={650}
               />

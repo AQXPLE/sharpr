@@ -1,27 +1,28 @@
 import confetti from "canvas-confetti";
 
-const SHARPR_COLORS = ["#7C3AED", "#EC4899", "#FF6B2C", "#FFB800", "#10B981", "#A855F7"];
+// Disciplined studio palette: Tropical Mint, Electric Indigo, Chalk White
+const SHARPR_PALETTE = ["#88F9C0", "#6331FB", "#F5F5FA", "#4CC98B", "#7B52FF"];
 
 export function firePersonalBestConfetti() {
   if (typeof window === "undefined") return;
 
   try {
     confetti({
-      particleCount: 70,
-      spread: 75,
+      particleCount: 65,
+      spread: 70,
       origin: { x: 0.25, y: 0.6 },
-      colors: SHARPR_COLORS,
-      scalar: 1.05,
+      colors: SHARPR_PALETTE,
+      scalar: 0.95,
     });
     setTimeout(() => {
       confetti({
-        particleCount: 70,
-        spread: 75,
+        particleCount: 65,
+        spread: 70,
         origin: { x: 0.75, y: 0.6 },
-        colors: SHARPR_COLORS,
-        scalar: 1.05,
+        colors: SHARPR_PALETTE,
+        scalar: 0.95,
       });
-    }, 140);
+    }, 130);
   } catch {
     // Ignore canvas errors in headless environments
   }
@@ -32,11 +33,11 @@ export function fireStreakCelebration() {
 
   try {
     confetti({
-      particleCount: 55,
-      spread: 65,
-      startVelocity: 38,
+      particleCount: 50,
+      spread: 60,
+      startVelocity: 36,
       origin: { x: 0.5, y: 0.55 },
-      colors: ["#FF6B2C", "#FFB800", "#EC4899", "#7C3AED"],
+      colors: ["#88F9C0", "#6331FB", "#F5F5FA"],
     });
   } catch {
     // Ignore
@@ -48,11 +49,11 @@ export function fireMicroCelebration() {
 
   try {
     confetti({
-      particleCount: 35,
-      spread: 50,
-      startVelocity: 28,
+      particleCount: 32,
+      spread: 48,
+      startVelocity: 26,
       origin: { x: 0.5, y: 0.65 },
-      colors: SHARPR_COLORS,
+      colors: ["#88F9C0", "#6331FB", "#F5F5FA"],
       scalar: 0.85,
     });
   } catch {

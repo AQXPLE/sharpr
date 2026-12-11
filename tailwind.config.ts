@@ -1,57 +1,46 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
-  content: [
-    "./src/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       fontFamily: {
-        display: ["var(--font-space-grotesk)", "system-ui", "sans-serif"],
-        sans: ["var(--font-plus-jakarta)", "system-ui", "sans-serif"],
+        display: ["var(--font-anton)", "Impact", "sans-serif"],
+        serif: ["var(--font-instrument-serif)", "Georgia", "serif"],
+        sans: ["var(--font-dm-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-jetbrains-mono)", "monospace"],
       },
       colors: {
-        ink: {
-          DEFAULT: "#130B28",
-          muted: "#574D70",
-          subtle: "#8A80A3",
+        onyx: {
+          DEFAULT: "#01010D",
+          surface: "#08081A",
+          elevated: "#0F0F26",
+          border: "#1E1E3F",
         },
-        electric: {
-          purple: "#7C3AED",
-          violet: "#8B5CF6",
-          pink: "#EC4899",
-          rose: "#FF2E93",
-          orange: "#FF6B2C",
-          amber: "#FFB800",
-          emerald: "#10B981",
+        indigo: {
+          electric: "#6331FB",
+          deep: "#3B18B8",
+          glow: "#7B52FF",
+        },
+        mint: {
+          DEFAULT: "#88F9C0",
+          bright: "#A8FFD2",
+          dim: "#4CC98B",
+        },
+        chalk: {
+          DEFAULT: "#F5F5FA",
+          muted: "#9A9AB8",
+          subtle: "#5E5E80",
+        },
+        signal: {
+          crimson: "#F43F5E",
         },
       },
       boxShadow: {
-        glow: "0 20px 50px -12px rgba(124, 58, 237, 0.25)",
-        "glow-pink": "0 20px 50px -12px rgba(236, 72, 153, 0.28)",
-        "glow-orange": "0 20px 50px -12px rgba(255, 107, 44, 0.28)",
-        card: "0 14px 40px -12px rgba(31, 16, 68, 0.09), 0 2px 10px -2px rgba(31, 16, 68, 0.04)",
-        "card-hover": "0 24px 55px -12px rgba(124, 58, 237, 0.18), 0 4px 14px -2px rgba(31, 16, 68, 0.06)",
-      },
-      keyframes: {
-        float: {
-          "0%, 100%": { transform: "translateY(0px) scale(1)" },
-          "50%": { transform: "translateY(-14px) scale(1.03)" },
-        },
-        "pulse-glow": {
-          "0%, 100%": { opacity: "0.7", transform: "scale(1)" },
-          "50%": { opacity: "1", transform: "scale(1.06)" },
-        },
-        shimmer: {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
-      },
-      animation: {
-        float: "float 7s ease-in-out infinite",
-        "float-delayed": "float 9s ease-in-out 2s infinite",
-        "pulse-glow": "pulse-glow 3s ease-in-out infinite",
-        shimmer: "shimmer 3s linear infinite",
+        indigo: "0 24px 80px -16px rgba(99, 49, 251, 0.45)",
+        "indigo-soft": "0 16px 48px -12px rgba(99, 49, 251, 0.25)",
+        mint: "0 12px 36px -8px rgba(136, 249, 192, 0.35)",
+        panel: "0 24px 60px -20px rgba(0, 0, 0, 0.75)",
       },
     },
   },

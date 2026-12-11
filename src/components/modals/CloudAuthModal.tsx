@@ -2,15 +2,7 @@
 
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  CheckCircle2,
-  Cloud,
-  Loader2,
-  LogOut,
-  Mail,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ArrowRight, Check, Loader2, LogOut, X } from "lucide-react";
 import { useSharpR } from "@/context/SharpRContext";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -48,12 +40,10 @@ export function CloudAuthModal() {
         if (error) {
           setErrorMsg(error.message);
         } else if (data.session) {
-          setInfoMsg("Account created & synced to Supabase Cloud!");
+          setInfoMsg("Account created & synced to cloud.");
           setTimeout(() => closeAuthModal(), 900);
         } else {
-          setInfoMsg(
-            "Check your inbox to confirm your email, then sign in to sync!"
-          );
+          setInfoMsg("Confirmation link sent — check your inbox to activate.");
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -63,7 +53,7 @@ export function CloudAuthModal() {
         if (error) {
           setErrorMsg(error.message);
         } else {
-          setInfoMsg("Signed in & syncing your Brain Score history!");
+          setInfoMsg("Signed in. Syncing logbook...");
           setTimeout(() => closeAuthModal(), 700);
         }
       }
@@ -81,62 +71,62 @@ export function CloudAuthModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeAuthModal}
-            className="fixed inset-0 bg-ink/45 backdrop-blur-md"
+            className="fixed inset-0 bg-black/75 backdrop-blur-md"
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 16 }}
+            initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 12 }}
-            transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-white/80 bg-white shadow-2xl"
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-onyx-surface text-chalk shadow-indigo"
           >
-            {/* Header */}
-            <div className="relative bg-gradient-to-br from-electric-purple via-electric-pink to-electric-orange px-6 py-6 text-white">
+            <div className="relative border-b border-white/10 bg-gradient-to-br from-indigo-electric/45 via-onyx-surface to-onyx px-6 py-7">
               <button
                 type="button"
                 aria-label="Close Cloud Sync modal"
                 onClick={closeAuthModal}
-                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition hover:bg-white/30"
+                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-chalk transition hover:border-mint hover:text-mint"
               >
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold uppercase tracking-wider backdrop-blur-sm">
-                <Cloud className="h-3.5 w-3.5" />
-                Supabase Cloud Sync
+              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-mint">
+                CLOUD TELEMETRY // SUPABASE
               </div>
 
-              <h2 className="mt-3 font-display text-2xl font-bold">
-                {cloudUser
-                  ? "Your Brain Scores are backed up."
-                  : "Save your progress in the cloud."}
+              <h2 className="mt-2 font-display text-3xl uppercase tracking-wide text-white">
+                {cloudUser ? "LOGBOOK SYNCED" : "SYNC YOUR LOGBOOK"}{" "}
+                <span className="font-serif lowercase italic tracking-normal text-mint">
+                  across devices.
+                </span>
               </h2>
-              <p className="mt-1 text-xs font-medium text-white/90">
-                Gameplay works without signing in. Connect an account anytime to
-                sync daily Brain Scores, streaks &amp; Personal Bests across
-                devices.
+              <p className="mt-2 text-xs leading-relaxed text-chalk-muted">
+                SharpR works immediately without an account. Sign in anytime to
+                mirror your daily scores, streaks, and personal records to
+                Postgres.
               </p>
             </div>
 
             <div className="p-6">
               {!isSupabaseConfigured ? (
-                <div className="rounded-2xl bg-amber-50 p-4 text-xs font-semibold text-amber-900">
-                  Supabase environment variables aren&apos;t set in this
-                  environment yet. Local storage remains fully active.
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 font-mono text-xs text-chalk-muted">
+                  Cloud env vars not detected — local storage remains active.
                 </div>
               ) : cloudUser ? (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-                    <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+                  <div className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint/10 p-4">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mint text-onyx">
+                      <Check className="h-4 w-4 stroke-[2.5]" />
+                    </div>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-bold text-ink">
+                      <div className="truncate font-mono text-xs font-semibold text-chalk">
                         {cloudUser.email}
                       </div>
-                      <div className="text-xs font-semibold text-emerald-700">
+                      <div className="text-[11px] text-mint">
                         {cloudSyncStatus === "syncing"
-                          ? "Syncing latest scores..."
-                          : "Live sync active with Supabase Postgres"}
+                          ? "Syncing latest runs..."
+                          : "Connected to Supabase Cloud"}
                       </div>
                     </div>
                   </div>
@@ -147,16 +137,15 @@ export function CloudAuthModal() {
                       await signOutCloud();
                       closeAuthModal();
                     }}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl border border-purple-200 bg-white px-5 py-3 font-display text-sm font-bold text-ink transition hover:bg-purple-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-white/20 py-3 text-xs font-bold uppercase tracking-[0.16em] text-chalk transition hover:border-white/40"
                   >
-                    <LogOut className="h-4 w-4 text-ink-muted" />
-                    Sign Out (Keep Local Data)
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out (Keep Local Log)
                   </button>
                 </div>
               ) : (
                 <>
-                  {/* Tabs */}
-                  <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-purple-950/[0.05] p-1">
+                  <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-white/10 bg-onyx p-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -165,10 +154,10 @@ export function CloudAuthModal() {
                         setInfoMsg(null);
                       }}
                       className={cn(
-                        "rounded-lg py-2 text-xs font-extrabold transition",
+                        "rounded-full py-2 text-[11px] font-bold uppercase tracking-[0.15em] transition",
                         tab === "signup"
-                          ? "bg-white text-ink shadow-sm"
-                          : "text-ink-muted hover:text-ink"
+                          ? "bg-indigo-electric text-white"
+                          : "text-chalk-muted hover:text-chalk"
                       )}
                     >
                       Create Account
@@ -181,36 +170,33 @@ export function CloudAuthModal() {
                         setInfoMsg(null);
                       }}
                       className={cn(
-                        "rounded-lg py-2 text-xs font-extrabold transition",
+                        "rounded-full py-2 text-[11px] font-bold uppercase tracking-[0.15em] transition",
                         tab === "signin"
-                          ? "bg-white text-ink shadow-sm"
-                          : "text-ink-muted hover:text-ink"
+                          ? "bg-indigo-electric text-white"
+                          : "text-chalk-muted hover:text-chalk"
                       )}
                     >
                       Sign In
                     </button>
                   </div>
 
-                  <form onSubmit={handleSubmit} className="space-y-3.5">
+                  <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-ink">
-                        Email
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-muted">
+                        Email Address
                       </label>
-                      <div className="relative">
-                        <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="you@example.com"
-                          className="w-full rounded-xl border border-purple-200 bg-purple-50/30 py-2.5 pl-10 pr-3.5 text-sm font-medium text-ink outline-none transition focus:border-electric-purple focus:bg-white"
-                        />
-                      </div>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@domain.com"
+                        className="w-full rounded-xl border border-white/15 bg-onyx px-3.5 py-2.5 text-sm text-chalk outline-none transition placeholder:text-chalk-subtle focus:border-mint"
+                      />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-ink">
+                      <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-muted">
                         Password
                       </label>
                       <input
@@ -219,19 +205,19 @@ export function CloudAuthModal() {
                         minLength={6}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="At least 6 characters"
-                        className="w-full rounded-xl border border-purple-200 bg-purple-50/30 px-3.5 py-2.5 text-sm font-medium text-ink outline-none transition focus:border-electric-purple focus:bg-white"
+                        placeholder="Minimum 6 characters"
+                        className="w-full rounded-xl border border-white/15 bg-onyx px-3.5 py-2.5 text-sm text-chalk outline-none transition placeholder:text-chalk-subtle focus:border-mint"
                       />
                     </div>
 
                     {errorMsg && (
-                      <div className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+                      <div className="rounded-xl border border-signal-crimson/40 bg-signal-crimson/10 px-3.5 py-2.5 text-xs text-signal-crimson">
                         {errorMsg}
                       </div>
                     )}
 
                     {infoMsg && (
-                      <div className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800">
+                      <div className="rounded-xl border border-mint/40 bg-mint/10 px-3.5 py-2.5 text-xs text-mint">
                         {infoMsg}
                       </div>
                     )}
@@ -239,20 +225,20 @@ export function CloudAuthModal() {
                     <motion.button
                       type="submit"
                       disabled={loading}
-                      whileHover={{ scale: 1.01 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-electric-purple via-electric-pink to-electric-orange px-6 py-3.5 font-display text-sm font-bold text-white shadow-glow-pink disabled:opacity-60"
+                      whileHover={{ scale: 1.015 }}
+                      whileTap={{ scale: 0.985 }}
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-mint px-6 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-onyx shadow-mint transition hover:bg-mint-bright disabled:opacity-60"
                     >
                       {loading ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Sparkles className="h-4 w-4" />
+                        <>
+                          <span>
+                            {tab === "signup" ? "Create Account" : "Sign In"}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </>
                       )}
-                      <span>
-                        {tab === "signup"
-                          ? "Create Free Cloud Account"
-                          : "Sign In & Sync Progress"}
-                      </span>
                     </motion.button>
                   </form>
                 </>

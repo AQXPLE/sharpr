@@ -3,34 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Flame,
-  Grid3X3,
-  Hash,
-  Play,
-  Sparkles,
-  Trophy,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, Check, Flame } from "lucide-react";
 import { useSharpR } from "@/context/SharpRContext";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { BrainScoreChart } from "@/components/dashboard/BrainScoreChart";
 import { ActivityHeatmap } from "@/components/dashboard/ActivityHeatmap";
 import { ProLockedSection } from "@/components/dashboard/ProLockedSection";
 import { formatRawScore, GAMES, getScoreTierLabel } from "@/lib/scoring";
-import {
-  cn,
-  formatWeekdayShort,
-  getRelativeDateKey,
-} from "@/lib/utils";
-
-const GAME_ICONS = {
-  "reaction-time": Zap,
-  "number-memory": Hash,
-  "visual-memory": Grid3X3,
-};
+import { cn, formatWeekdayShort, getRelativeDateKey } from "@/lib/utils";
 
 export default function DashboardPage() {
   const {
@@ -49,7 +29,6 @@ export default function DashboardPage() {
   const scoreToShow = isHydrated ? displayBrainScore : 774;
   const tier = getScoreTierLabel(scoreToShow);
 
-  // Rolling 7-day check-in pills (6 days ago -> Today)
   const last7Days = Array.from({ length: 7 }, (_, idx) => {
     const daysAgo = 6 - idx;
     const key = getRelativeDateKey(daysAgo);
@@ -64,79 +43,71 @@ export default function DashboardPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6">
-      {/* Page Title */}
-      <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+      {/* Header */}
+      <div className="mb-8 flex flex-col justify-between gap-3 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-electric-purple">
-            <Sparkles className="h-3.5 w-3.5 text-electric-pink" />
-            Personal Progress HQ
+          <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-mint">
+            PERSONAL LOGBOOK // RETENTION ENGINE
           </div>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            Your Cognitive Dashboard
+          <h1 className="mt-2 font-display text-4xl uppercase tracking-wide text-white sm:text-5xl">
+            YOUR COGNITIVE{" "}
+            <span className="font-serif lowercase italic tracking-normal text-mint">
+              dashboard.
+            </span>
           </h1>
         </div>
 
-        <div className="text-xs font-semibold text-ink-muted sm:text-sm">
+        <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-chalk-muted">
           {isHydrated && todaysOfficialCount === 3 ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3.5 py-1.5 font-bold text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              All 3 daily official games completed today!
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/15 px-3.5 py-1.5 text-mint">
+              <Check className="h-3.5 w-3.5" />
+              3/3 Daily Benchmarks Logged
             </span>
           ) : (
-            <span>
-              Complete all 3 official games daily to lock your full Brain Score
-            </span>
+            <span>Complete 3 official drills daily to lock today&apos;s score</span>
           )}
         </div>
       </div>
 
-      {/* TOP ROW: Today's Composite Brain Score (Span 8) + Streak Flame Card (Span 4) */}
+      {/* TOP ROW: Brain Score Hero (Span 8) + Streak Instrument (Span 4) */}
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Composite Brain Score Hero Card */}
+        {/* Composite Brain Score — Electric Indigo Stage Card */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-electric-purple via-electric-pink to-electric-orange p-6 text-white shadow-glow-pink sm:p-8 lg:col-span-8"
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-electric via-indigo-deep to-onyx p-6 text-white shadow-indigo sm:p-8 lg:col-span-8"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider backdrop-blur-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.22em]">
+            <span className="text-mint">
               {isHydrated && todaysCompositeScore !== null
-                ? `Today's Brain Score · ${todaysOfficialCount}/3 Logged`
-                : "Latest Composite Brain Score · 0/3 Today"}
+                ? `TODAY'S BRAIN SCORE // ${todaysOfficialCount} OF 3`
+                : "LATEST BASELINE INDEX // 0 OF 3 TODAY"}
             </span>
-
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur-sm">
-              <span>{tier.emoji}</span>
-              <span>{tier.label}</span>
+            <span className="rounded-full border border-white/25 px-3 py-0.5 text-white">
+              {tier.code} · {tier.label}
             </span>
           </div>
 
-          <div className="mt-4 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-            <div>
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-display text-7xl font-bold leading-none tracking-tight sm:text-8xl">
-                  <AnimatedNumber value={scoreToShow} duration={1.1} />
-                </span>
-                <span className="font-display text-xl font-bold text-white/80">
-                  / 1000
-                </span>
-              </div>
-              <p className="mt-2 max-w-md text-xs font-medium text-white/90 sm:text-sm">
-                {isHydrated && todaysOfficialCount === 0
-                  ? "Showing your latest baseline score. Play today's official games below to post today's Brain Score!"
-                  : isHydrated && todaysOfficialCount < 3
-                    ? `Provisional average from ${todaysOfficialCount} game${todaysOfficialCount === 1 ? "" : "s"} today — finish the remaining ${3 - todaysOfficialCount} to lock it in!`
-                    : "Official 3-game composite locked in for today. Practice freely anytime!"}
-              </p>
-            </div>
+          <div className="mt-5 flex items-baseline gap-3">
+            <span className="font-display text-8xl leading-none tracking-wide text-white sm:text-[6.5rem]">
+              <AnimatedNumber value={scoreToShow} duration={1.05} />
+            </span>
+            <span className="font-mono text-lg text-white/60">/ 1000</span>
           </div>
 
-          {/* 3 Daily Sub-Score Breakdown Tiles */}
+          <p className="mt-2 max-w-md text-xs leading-relaxed text-white/80 sm:text-sm">
+            {isHydrated && todaysOfficialCount === 0
+              ? "Showing your most recent baseline score. Run today's three drills below to post today's official index."
+              : isHydrated && todaysOfficialCount < 3
+                ? `Provisional average from ${todaysOfficialCount} benchmark${todaysOfficialCount === 1 ? "" : "s"} today—finish the remaining ${3 - todaysOfficialCount} to lock it in.`
+                : "All three daily benchmarks locked in for today. Unlimited free practice remains open."}
+          </p>
+
+          {/* 3 Daily Pillars */}
           <div className="mt-7 grid gap-3 sm:grid-cols-3">
             {GAMES.map((game) => {
-              const Icon = GAME_ICONS[game.id];
               const attempt = isHydrated
                 ? getTodaysOfficialAttempt(game.id)
                 : undefined;
@@ -144,40 +115,37 @@ export default function DashboardPage() {
               return (
                 <Link key={game.id} href={game.route}>
                   <motion.div
-                    whileHover={{ y: -2, scale: 1.02 }}
+                    whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex h-full flex-col justify-between rounded-2xl bg-white/15 p-3.5 backdrop-blur-md transition hover:bg-white/25"
+                    className="flex h-full flex-col justify-between rounded-2xl border border-white/15 bg-onyx/45 p-4 backdrop-blur-md transition hover:border-mint/60"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 text-white" />
-                        <span className="text-xs font-bold">{game.shortName}</span>
-                      </div>
+                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em]">
+                      <span className="text-chalk-muted">
+                        {game.indexLabel} {game.shortName}
+                      </span>
                       {attempt ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                        <Check className="h-3.5 w-3.5 text-mint" />
                       ) : (
-                        <span className="rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase">
-                          Play
-                        </span>
+                        <span className="text-mint">OPEN</span>
                       )}
                     </div>
 
                     {attempt ? (
-                      <div className="mt-2.5">
-                        <div className="font-display text-xl font-bold">
+                      <div className="mt-3">
+                        <div className="font-display text-2xl tracking-wide text-mint">
                           {attempt.normalizedScore}{" "}
-                          <span className="text-xs font-normal text-white/80">
-                            pts
+                          <span className="font-mono text-[10px] text-white/60">
+                            PTS
                           </span>
                         </div>
-                        <div className="text-[11px] font-medium text-white/80">
+                        <div className="font-mono text-[11px] text-white/75">
                           {formatRawScore(game.id, attempt.rawValue)}
                         </div>
                       </div>
                     ) : (
-                      <div className="mt-2.5 flex items-center justify-between text-xs font-bold text-amber-200">
-                        <span>Log daily score</span>
-                        <Play className="h-3.5 w-3.5 fill-amber-200" />
+                      <div className="mt-3 flex items-center justify-between font-mono text-[11px] font-semibold uppercase tracking-wider text-white">
+                        <span>Run Drill</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-mint" />
                       </div>
                     )}
                   </motion.div>
@@ -189,61 +157,52 @@ export default function DashboardPage() {
 
         {/* Streak Counter Card */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.08 }}
-          className="flex flex-col justify-between rounded-3xl border border-white/90 bg-white/90 p-6 shadow-card backdrop-blur-xl sm:p-7 lg:col-span-4"
+          className="flex flex-col justify-between rounded-3xl border border-white/12 bg-onyx-surface/90 p-6 shadow-panel sm:p-7 lg:col-span-4"
         >
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-orange-600">
-                Daily Momentum
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200/70">
-                <Trophy className="h-3 w-3 text-amber-500" />
-                Best: {isHydrated ? bestStreak : 14}d
+            <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em]">
+              <span className="text-mint">STREAK COUNTER</span>
+              <span className="text-chalk-muted">
+                BEST {isHydrated ? bestStreak : 14}D
               </span>
             </div>
 
-            {/* Flame + Oversized Streak Number */}
-            <div className="mt-5 flex items-center gap-4">
+            <div className="mt-6 flex items-center gap-4">
               <motion.div
-                animate={{
-                  scale: [1, 1.09, 1],
-                  rotate: [0, -4, 4, 0],
-                }}
-                transition={{ duration: 2.5, repeat: Infinity }}
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-white shadow-glow-orange"
+                animate={{ scale: [1, 1.07, 1] }}
+                transition={{ duration: 2.6, repeat: Infinity }}
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-mint/40 bg-mint/15 text-mint shadow-[0_0_25px_-5px_rgba(136,249,192,0.4)]"
               >
-                <Flame className="h-9 w-9 fill-white" />
+                <Flame className="h-8 w-8 fill-mint text-mint" />
               </motion.div>
 
               <div>
-                <div className="flex items-baseline gap-1.5">
-                  <span className="bg-gradient-to-r from-orange-500 to-pink-600 bg-clip-text font-display text-6xl font-bold leading-none text-transparent">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display text-7xl leading-none tracking-wide text-white">
                     <AnimatedNumber
                       value={isHydrated ? currentStreak : 6}
                       duration={0.9}
                     />
                   </span>
-                  <span className="font-display text-lg font-bold text-ink-muted">
+                  <span className="font-serif text-2xl italic text-mint">
                     days
                   </span>
                 </div>
-                <div className="mt-1 text-xs font-semibold text-ink-muted">
+                <div className="mt-1 text-xs text-chalk-muted">
                   {isHydrated && todaysOfficialCount > 0
-                    ? "Today's streak is locked in!"
-                    : "Play 1 official game today to hit day " +
-                      ((isHydrated ? currentStreak : 6) + 1) +
-                      "!"}
+                    ? "Today's check-in is locked."
+                    : `Play 1 official drill to reach day ${(isHydrated ? currentStreak : 6) + 1}.`}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 7-Day Check-In Strip */}
-          <div className="mt-6">
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
+          {/* 7-Day Rolling Check-In Grid */}
+          <div className="mt-7 border-t border-white/10 pt-5">
+            <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-subtle">
               Last 7 Days
             </div>
             <div className="grid grid-cols-7 gap-1.5">
@@ -254,24 +213,24 @@ export default function DashboardPage() {
                 >
                   <div
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold transition",
+                      "flex h-9 w-9 items-center justify-center rounded-xl transition",
                       day.played
-                        ? "bg-gradient-to-br from-orange-500 to-pink-500 text-white shadow-sm"
+                        ? "bg-mint text-onyx shadow-[0_0_14px_rgba(136,249,192,0.35)]"
                         : day.isToday
-                          ? "border-2 border-dashed border-orange-400 bg-orange-50 text-orange-600"
-                          : "bg-purple-100/60 text-ink-subtle"
+                          ? "border border-dashed border-mint/70 bg-mint/10 text-mint"
+                          : "border border-white/10 bg-onyx text-chalk-subtle"
                     )}
                   >
                     {day.played ? (
-                      <Flame className="h-4 w-4 fill-white" />
+                      <Flame className="h-4 w-4 fill-onyx" />
                     ) : (
-                      <span>·</span>
+                      <span className="font-mono text-xs">·</span>
                     )}
                   </div>
                   <span
                     className={cn(
-                      "text-[10px] font-bold",
-                      day.isToday ? "text-electric-pink" : "text-ink-subtle"
+                      "font-mono text-[10px]",
+                      day.isToday ? "text-mint" : "text-chalk-subtle"
                     )}
                   >
                     {day.label}
@@ -283,9 +242,9 @@ export default function DashboardPage() {
             {isHydrated && todaysOfficialCount === 0 && (
               <Link
                 href="/games/reaction-time"
-                className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-orange-50 py-2.5 text-xs font-extrabold text-orange-600 transition hover:bg-orange-100"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-mint py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-onyx shadow-mint"
               >
-                <span>Extend streak in 10 seconds</span>
+                <span>Extend Streak Now</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
@@ -294,34 +253,19 @@ export default function DashboardPage() {
       </div>
 
       {/* 30-DAY LINE CHART */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.14 }}
-        className="mt-6"
-      >
+      <div className="mt-6">
         <BrainScoreChart data={chart30Days} isHydrated={isHydrated} />
-      </motion.div>
+      </div>
 
-      {/* GITHUB-STYLE HEATMAP */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-        className="mt-6"
-      >
+      {/* CONSISTENCY HEATMAP */}
+      <div className="mt-6">
         <ActivityHeatmap weeks={heatmapWeeks} />
-      </motion.div>
+      </div>
 
-      {/* LOCKED / BLURRED PRO SECTION */}
-      <motion.div
-        initial={{ opacity: 0, y: 22 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.26 }}
-        className="mt-8"
-      >
+      {/* LOCKED PRO SECTION */}
+      <div className="mt-8">
         <ProLockedSection />
-      </motion.div>
+      </div>
     </div>
   );
 }

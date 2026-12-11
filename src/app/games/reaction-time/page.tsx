@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, Keyboard, RotateCcw, Trophy, Zap } from "lucide-react";
+import { ArrowRight, RotateCcw } from "lucide-react";
 import { GameModeHeader } from "@/components/games/GameModeHeader";
 import { GameResultCard } from "@/components/games/GameResultCard";
 import { useSharpR } from "@/context/SharpRContext";
@@ -21,7 +21,6 @@ export default function ReactionTimePage() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const readyTimeRef = useRef<number>(0);
 
-  // Sync mode if today's official was already played
   useEffect(() => {
     if (isHydrated && hasPlayedOfficialToday("reaction-time")) {
       setMode("practice");
@@ -86,9 +85,15 @@ export default function ReactionTimePage() {
         setMode("practice");
       }
     }
-  }, [phase, beginTrial, clearWaitTimer, mode, hasPlayedOfficialToday, recordAttempt]);
+  }, [
+    phase,
+    beginTrial,
+    clearWaitTimer,
+    mode,
+    hasPlayedOfficialToday,
+    recordAttempt,
+  ]);
 
-  // Support Spacebar reflex trigger
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space" && phase !== "result") {
@@ -130,53 +135,44 @@ export default function ReactionTimePage() {
         ) : (
           <motion.div
             key={phase}
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.99 }}
-            transition={{ duration: 0.16 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
           >
             {phase === "intro" && (
               <motion.button
                 type="button"
                 onPointerDown={handleActionTrigger}
-                whileHover={{ scale: 1.008 }}
-                whileTap={{ scale: 0.99 }}
-                className="group relative flex min-h-[430px] w-full cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-pink-500 to-purple-600 p-8 text-center text-white shadow-glow-pink"
+                whileHover={{ scale: 1.005 }}
+                whileTap={{ scale: 0.992 }}
+                className="group relative flex min-h-[420px] w-full cursor-pointer select-none flex-col items-center justify-between overflow-hidden rounded-3xl border border-indigo-electric/50 bg-gradient-to-b from-indigo-electric via-indigo-deep to-onyx p-8 text-center text-white shadow-indigo"
               >
-                <motion.div
-                  animate={{ scale: [1, 1.1, 1] }}
-                  transition={{ duration: 2.4, repeat: Infinity }}
-                  className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/20 shadow-lg backdrop-blur-md"
-                >
-                  <Zap className="h-10 w-10 fill-white text-white" />
-                </motion.div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-mint">
+                  {mode === "official" &&
+                  !hasPlayedOfficialToday("reaction-time")
+                    ? "OFFICIAL DAILY RUN // 1 OF 1"
+                    : "UNLIMITED PRACTICE CHAMBER"}
+                </span>
 
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider backdrop-blur-sm">
-                  {mode === "official" && !hasPlayedOfficialToday("reaction-time") ? (
-                    <>
-                      <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                      Official Daily Attempt Ready
-                    </>
-                  ) : (
-                    <span>Unlimited Free Practice Mode</span>
-                  )}
+                <div>
+                  <h2 className="font-display text-5xl uppercase tracking-wide text-white sm:text-6xl">
+                    TAP ANYWHERE{" "}
+                    <span className="font-serif lowercase italic tracking-normal text-mint">
+                      to arm.
+                    </span>
+                  </h2>
+                  <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-chalk/85 sm:text-base">
+                    Hold steady on crimson. Strike the instant the chamber flips
+                    to <strong className="text-mint">tropical mint</strong>—by
+                    click, tap, or Spacebar.
+                  </p>
                 </div>
 
-                <h2 className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Tap anywhere to begin
-                </h2>
-                <p className="mt-3 max-w-md text-base font-medium text-white/90">
-                  The arena turns crimson first. The split-second it flips{" "}
-                  <strong className="underline decoration-emerald-300 decoration-2">
-                    electric green
-                  </strong>
-                  , tap or hit Spacebar!
-                </p>
-
-                <div className="mt-7 inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 font-display text-sm font-bold text-ink shadow-lg transition group-hover:scale-105">
+                <span className="inline-flex items-center gap-2.5 rounded-full bg-mint px-7 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-onyx shadow-mint transition group-hover:bg-mint-bright">
                   <span>Click or Press Space</span>
-                  <Keyboard className="h-4 w-4 text-electric-purple" />
-                </div>
+                  <ArrowRight className="h-4 w-4" />
+                </span>
               </motion.button>
             )}
 
@@ -184,22 +180,19 @@ export default function ReactionTimePage() {
               <button
                 type="button"
                 onPointerDown={handleActionTrigger}
-                className="relative flex min-h-[430px] w-full cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-rose-600 via-red-500 to-orange-600 p-8 text-center text-white shadow-2xl"
+                className="relative flex min-h-[420px] w-full cursor-pointer select-none flex-col items-center justify-center overflow-hidden rounded-3xl bg-[#D91E48] p-8 text-center text-white shadow-2xl"
               >
                 <motion.div
-                  animate={{ scale: [1, 1.8], opacity: [0.45, 0] }}
-                  transition={{ duration: 1.35, repeat: Infinity }}
-                  className="absolute h-36 w-36 rounded-full border-4 border-white"
+                  animate={{ scale: [1, 1.9], opacity: [0.4, 0] }}
+                  transition={{ duration: 1.3, repeat: Infinity }}
+                  className="absolute h-36 w-36 rounded-full border-2 border-white"
                 />
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-                  <div className="h-5 w-5 animate-ping rounded-full bg-white" />
-                </div>
-                <h2 className="mt-6 font-display text-5xl font-bold tracking-tight sm:text-6xl">
-                  Wait for green...
+                <span className="font-mono text-xs uppercase tracking-[0.26em] text-white/80">
+                  HOLD STEADY
+                </span>
+                <h2 className="mt-3 font-display text-6xl uppercase tracking-wide sm:text-7xl">
+                  WAIT FOR MINT...
                 </h2>
-                <p className="mt-2 text-base font-semibold text-white/85">
-                  Stay locked in — don&apos;t click yet!
-                </p>
               </button>
             )}
 
@@ -207,15 +200,14 @@ export default function ReactionTimePage() {
               <button
                 type="button"
                 onPointerDown={handleActionTrigger}
-                className="flex min-h-[430px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-400 via-green-500 to-teal-500 p-8 text-center text-white shadow-2xl"
+                className="flex min-h-[420px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-3xl bg-mint p-8 text-center text-onyx shadow-mint"
               >
-                <Zap className="h-16 w-16 fill-white text-white drop-shadow" />
-                <h2 className="mt-4 font-display text-6xl font-bold tracking-tight drop-shadow-sm sm:text-7xl">
+                <span className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-onyx/75">
+                  SIGNAL LIVE
+                </span>
+                <h2 className="mt-2 font-display text-7xl uppercase tracking-wide sm:text-8xl">
                   TAP NOW!
                 </h2>
-                <p className="mt-2 text-base font-extrabold uppercase tracking-widest text-white/95">
-                  Click or Spacebar!
-                </p>
               </button>
             )}
 
@@ -223,21 +215,23 @@ export default function ReactionTimePage() {
               <motion.button
                 type="button"
                 onPointerDown={handleActionTrigger}
-                initial={{ x: -14 }}
-                animate={{ x: [-14, 14, -10, 10, -5, 0] }}
-                transition={{ duration: 0.36 }}
-                className="flex min-h-[430px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500 p-8 text-center text-white shadow-xl"
+                initial={{ x: -12 }}
+                animate={{ x: [-12, 12, -8, 8, -4, 0] }}
+                transition={{ duration: 0.34 }}
+                className="flex min-h-[420px] w-full cursor-pointer select-none flex-col items-center justify-center rounded-3xl border border-signal-crimson/60 bg-onyx-surface p-8 text-center text-chalk"
               >
-                <AlertCircle className="h-16 w-16 text-white" />
-                <h2 className="mt-4 font-display text-4xl font-bold sm:text-5xl">
-                  Too soon!
+                <span className="font-mono text-xs uppercase tracking-[0.24em] text-signal-crimson">
+                  FALSE START // NO PENALTY
+                </span>
+                <h2 className="mt-3 font-display text-5xl uppercase tracking-wide text-white sm:text-6xl">
+                  TOO EARLY.
                 </h2>
-                <p className="mt-2 max-w-sm text-base font-medium text-white/90">
-                  No penalty — your official attempt wasn&apos;t used. Wait until
-                  the screen flashes green!
+                <p className="mt-2 max-w-sm text-sm text-chalk-muted">
+                  Your official attempt wasn&apos;t spent. Wait for the mint
+                  signal before firing.
                 </p>
-                <span className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3 font-display text-sm font-bold text-ink shadow-md">
-                  <RotateCcw className="h-4 w-4 text-orange-500" />
+                <span className="mt-7 inline-flex items-center gap-2 rounded-full bg-mint px-6 py-3 text-xs font-bold uppercase tracking-[0.18em] text-onyx">
+                  <RotateCcw className="h-3.5 w-3.5" />
                   Tap to Re-Arm
                 </span>
               </motion.button>

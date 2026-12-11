@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { RotateCcw, Zap, Sparkles } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useSharpR } from "@/context/SharpRContext";
 
 export function Footer() {
@@ -12,104 +12,98 @@ export function Footer() {
 
   const handleResetToday = () => {
     resetTodayOfficialRuns();
-    setToast("Today's 3 official daily attempts are fresh & ready again!");
+    setToast("Today's three official attempts have been cleared.");
     setTimeout(() => setToast(null), 3000);
   };
 
   const handleResetAll = () => {
     resetAllDemoData();
-    setToast("Demo history & personal bests reset to seeded state!");
+    setToast("16-week baseline archive re-seeded.");
     setTimeout(() => setToast(null), 3000);
   };
 
   return (
-    <footer className="mt-20 border-t border-purple-200/50 bg-white/60 backdrop-blur-md">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+    <footer className="mt-24 border-t border-white/10 bg-onyx/80">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
           <div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-electric-purple via-electric-pink to-electric-orange text-white">
-                <Zap className="h-3.5 w-3.5 fill-white" />
-              </div>
-              <span className="font-display text-lg font-bold text-ink">
+            <div className="flex items-baseline">
+              <span className="font-sans text-xl font-bold tracking-tight text-chalk">
                 SharpR
               </span>
-              <span className="rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-electric-purple">
-                Prototype
+              <span className="font-serif text-2xl text-mint">.</span>
+              <span className="ml-3 rounded-full border border-white/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-chalk-muted">
+                Build 01
               </span>
             </div>
-            <p className="mt-1.5 text-sm text-ink-muted">
-              Compete against yesterday&apos;s you. Core brain games are free forever.
+            <p className="mt-2 max-w-sm text-sm text-chalk-muted">
+              Measured against who you were last week, never against strangers.
+              Core benchmarks remain free without limits.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-ink-muted">
-            <Link href="/" className="hover:text-electric-purple">
-              Home
+          <div className="flex flex-wrap items-center gap-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk-muted">
+            <Link href="/" className="transition hover:text-mint">
+              Index
             </Link>
             <Link
               href="/games/reaction-time"
-              className="hover:text-electric-purple"
+              className="transition hover:text-mint"
             >
-              Reaction Time
+              01 Reflex
             </Link>
             <Link
               href="/games/number-memory"
-              className="hover:text-electric-purple"
+              className="transition hover:text-mint"
             >
-              Number Memory
+              02 Digits
             </Link>
             <Link
               href="/games/visual-memory"
-              className="hover:text-electric-purple"
+              className="transition hover:text-mint"
             >
-              Visual Memory
+              03 Spatial
             </Link>
-            <Link href="/dashboard" className="hover:text-electric-purple">
-              Dashboard
+            <Link href="/dashboard" className="transition hover:text-mint">
+              Logbook
             </Link>
-            <Link href="/pricing" className="hover:text-electric-purple">
+            <Link href="/pricing" className="transition hover:text-mint">
               Pricing
             </Link>
           </div>
         </div>
 
-        {/* Prototype Demo Controls Bar */}
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-purple-200/60 bg-purple-50/50 px-4 py-3 text-xs text-ink-muted sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-electric-purple" />
-            <span>
-              <strong>Prototype Demo Controls:</strong> All data lives in{" "}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-electric-purple">
-                localStorage
-              </code>{" "}
-              (seeded with 16 weeks of training history).
-            </span>
+        {/* Quiet Lab Controls */}
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/[0.07] pt-6 font-mono text-[11px] text-chalk-subtle sm:flex-row sm:items-center">
+          <div>
+            SANDBOX CONTROLS // Local persistence active + 16-week historical
+            seed
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {todaysOfficialCount > 0 && (
               <button
                 type="button"
                 onClick={handleResetToday}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-white px-2.5 py-1.5 font-bold text-electric-purple shadow-sm transition hover:bg-purple-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-mint/40 px-3 py-1 text-[11px] text-mint transition hover:bg-mint hover:text-onyx"
               >
                 <RotateCcw className="h-3 w-3" />
-                Replay Today&apos;s Official Runs
+                Reset Today&apos;s Official
               </button>
             )}
             <button
               type="button"
               onClick={handleResetAll}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200/80 bg-white/80 px-2.5 py-1.5 font-semibold text-ink-muted transition hover:bg-white hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-[11px] text-chalk-muted transition hover:border-white/35 hover:text-chalk"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset Seeded Demo
+              Re-seed Archive
             </button>
           </div>
         </div>
 
         {toast && (
-          <div className="mt-3 rounded-xl bg-gradient-to-r from-electric-purple to-electric-pink px-4 py-2 text-center text-xs font-bold text-white shadow-md">
+          <div className="mt-4 rounded-xl border border-mint/30 bg-mint/10 px-4 py-2.5 text-center font-mono text-xs text-mint">
             {toast}
           </div>
         )}

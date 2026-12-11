@@ -4,29 +4,38 @@
 
 @layer base {
   :root {
-    color-scheme: light;
+    color-scheme: dark;
   }
 
   body {
-    @apply bg-[#FDFBFF] font-sans text-ink antialiased selection:bg-electric-pink/20 selection:text-electric-purple;
+    @apply bg-onyx font-sans text-chalk antialiased selection:bg-mint selection:text-onyx;
   }
 }
 
-/* Custom smooth scrollbar */
+/* Editorial hairline utilities */
+.hairline-b {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hairline-t {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Custom dark scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(124, 58, 237, 0.04);
+  background: #01010d;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(124, 58, 237, 0.22);
+  background: #23234a;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(236, 72, 153, 0.45);
+  background: #6331fb;
 }

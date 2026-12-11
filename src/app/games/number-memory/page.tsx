@@ -2,14 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  CheckCircle2,
-  Delete,
-  Hash,
-  Play,
-  Send,
-  Trophy,
-} from "lucide-react";
+import { ArrowRight, Check, Delete } from "lucide-react";
 import { GameModeHeader } from "@/components/games/GameModeHeader";
 import { GameResultCard } from "@/components/games/GameResultCard";
 import { useSharpR } from "@/context/SharpRContext";
@@ -20,7 +13,6 @@ import { cn } from "@/lib/utils";
 type Phase = "intro" | "memorize" | "recall" | "round_clear" | "result";
 
 function generateRandomDigits(length: number): string {
-  // First digit 1-9 so there's never confusion over leading zeroes
   const first = Math.floor(Math.random() * 9) + 1;
   let out = String(first);
   for (let i = 1; i < length; i++) {
@@ -64,7 +56,6 @@ export default function NumberMemoryPage() {
     (nextRound: number) => {
       clearTimers();
       const digits = generateRandomDigits(nextRound);
-      // 1.0s flash on rounds 1-3, slight perceptual scaling for long strings
       const duration = Math.min(2400, 1000 + Math.max(0, nextRound - 3) * 140);
 
       setRound(nextRound);
@@ -104,9 +95,8 @@ export default function NumberMemoryPage() {
       setPhase("round_clear");
       timerRef.current = setTimeout(() => {
         launchRound(round + 1);
-      }, 680);
+      }, 650);
     } else {
-      // Score is highest digit count successfully recalled (round - 1)
       const digitsRemembered = Math.max(0, round - 1);
       const effectiveMode: PlayMode =
         mode === "official" && !hasPlayedOfficialToday("number-memory")
@@ -137,32 +127,32 @@ export default function NumberMemoryPage() {
   };
 
   const digitComparisonDetail = (
-    <div className="mx-auto max-w-lg rounded-2xl border border-purple-100 bg-purple-50/50 p-4 text-center">
-      <div className="text-[11px] font-extrabold uppercase tracking-wider text-ink-subtle">
+    <div className="mx-auto max-w-lg rounded-2xl border border-white/10 bg-onyx p-4 text-center">
+      <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-subtle">
         Round {round} Sequence Check ({round}{" "}
         {round === 1 ? "digit" : "digits"})
       </div>
-      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-xl bg-white p-2.5 shadow-sm">
-          <div className="text-[10px] font-bold uppercase text-ink-subtle">
-            Target Number
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <div className="rounded-xl border border-white/10 bg-onyx-surface p-3">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+            Target
           </div>
-          <div className="mt-1 flex flex-wrap justify-center gap-1 font-display text-lg font-bold tracking-wider text-ink">
+          <div className="mt-1.5 flex flex-wrap justify-center gap-1 font-mono text-lg font-bold tracking-wider">
             {targetNumber.split("").map((ch, i) => (
               <span
                 key={i}
-                className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700"
+                className="rounded bg-mint/15 px-1.5 py-0.5 text-mint"
               >
                 {ch}
               </span>
             ))}
           </div>
         </div>
-        <div className="rounded-xl bg-white p-2.5 shadow-sm">
-          <div className="text-[10px] font-bold uppercase text-ink-subtle">
-            Your Answer
+        <div className="rounded-xl border border-white/10 bg-onyx-surface p-3">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+            Your Entry
           </div>
-          <div className="mt-1 flex flex-wrap justify-center gap-1 font-display text-lg font-bold tracking-wider">
+          <div className="mt-1.5 flex flex-wrap justify-center gap-1 font-mono text-lg font-bold tracking-wider">
             {userInput.split("").map((ch, i) => {
               const matches = targetNumber[i] === ch;
               return (
@@ -171,8 +161,8 @@ export default function NumberMemoryPage() {
                   className={cn(
                     "rounded px-1.5 py-0.5",
                     matches
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-rose-100 text-rose-700 line-through"
+                      ? "bg-mint/15 text-mint"
+                      : "bg-signal-crimson/20 text-signal-crimson line-through"
                   )}
                 >
                   {ch}
@@ -216,80 +206,69 @@ export default function NumberMemoryPage() {
         ) : (
           <motion.div
             key={phase}
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.18 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.16 }}
           >
             {phase === "intro" && (
-              <div className="flex min-h-[430px] flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-500 p-8 text-center text-white shadow-glow">
-                <motion.div
-                  animate={{ rotate: [0, -6, 6, 0], scale: [1, 1.07, 1] }}
-                  transition={{ duration: 3, repeat: Infinity }}
-                  className="flex h-20 w-20 items-center justify-center rounded-3xl bg-white/20 shadow-lg backdrop-blur-md"
-                >
-                  <Hash className="h-10 w-10 text-white" />
-                </motion.div>
-
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider backdrop-blur-sm">
+              <div className="flex min-h-[420px] flex-col items-center justify-between rounded-3xl border border-indigo-electric/50 bg-indigo-electric p-8 text-center text-white shadow-indigo">
+                <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-mint">
                   {mode === "official" &&
-                  !hasPlayedOfficialToday("number-memory") ? (
-                    <>
-                      <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                      Official Daily Attempt Ready
-                    </>
-                  ) : (
-                    <span>Unlimited Free Practice Mode</span>
-                  )}
-                </div>
+                  !hasPlayedOfficialToday("number-memory")
+                    ? "OFFICIAL DAILY RUN // 1 OF 1"
+                    : "UNLIMITED PRACTICE CHAMBER"}
+                </span>
 
-                <h2 className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  1-Second Number Flash
-                </h2>
-                <p className="mt-3 max-w-md text-base font-medium text-white/90">
-                  A number flashes for 1 second, then vanishes. Type it back
-                  from memory — every round adds{" "}
-                  <strong className="underline decoration-amber-300 decoration-2">
-                    one more digit
-                  </strong>
-                  !
-                </p>
+                <div>
+                  <h2 className="font-display text-5xl uppercase tracking-wide text-white sm:text-6xl">
+                    1-SECOND{" "}
+                    <span className="font-serif lowercase italic tracking-normal text-mint">
+                      digit flash.
+                    </span>
+                  </h2>
+                  <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
+                    A string flashes for one second, then disappears. Type it
+                    back from raw working memory—every cleared round adds{" "}
+                    <strong className="text-mint">one more digit</strong>.
+                  </p>
+                </div>
 
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.96 }}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => startGame()}
-                  className="mt-7 inline-flex items-center gap-2.5 rounded-2xl bg-white px-8 py-4 font-display text-base font-bold text-ink shadow-xl"
+                  className="inline-flex items-center gap-2.5 rounded-full bg-mint px-8 py-4 text-xs font-bold uppercase tracking-[0.18em] text-onyx shadow-mint"
                 >
-                  <Play className="h-4 w-4 fill-electric-purple text-electric-purple" />
-                  Start Round 1
+                  <span>Start Round 01</span>
+                  <ArrowRight className="h-4 w-4" />
                 </motion.button>
               </div>
             )}
 
             {phase === "memorize" && (
-              <div className="flex min-h-[430px] select-none flex-col items-center justify-between rounded-3xl border border-white/90 bg-white/90 p-8 text-center shadow-card-hover backdrop-blur-xl">
-                <div className="inline-flex items-center gap-2 rounded-full bg-purple-100 px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-electric-purple">
-                  Round {round} · {round} {round === 1 ? "Digit" : "Digits"}
+              <div className="flex min-h-[420px] select-none flex-col items-center justify-between rounded-3xl border border-white/15 bg-onyx-surface p-8 text-center shadow-panel">
+                <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-mint">
+                  ROUND {String(round).padStart(2, "0")} // {round}{" "}
+                  {round === 1 ? "DIGIT" : "DIGITS"}
                 </div>
 
                 <motion.div
                   key={targetNumber}
-                  initial={{ scale: 0.75, opacity: 0 }}
+                  initial={{ scale: 0.85, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                  className="pointer-events-none my-8 select-none break-all bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text font-display text-6xl font-bold tracking-widest text-transparent sm:text-7xl"
+                  className="pointer-events-none my-8 select-none break-all font-mono text-6xl font-bold tracking-[0.18em] text-white sm:text-7xl"
                 >
                   {targetNumber}
                 </motion.div>
 
-                {/* Smooth 1s depleting timer bar */}
                 <div className="w-full max-w-md">
-                  <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-ink-subtle">
-                    Memorize fast...
+                  <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.24em] text-chalk-subtle">
+                    LOCK INTO MEMORY
                   </div>
-                  <div className="h-3 w-full overflow-hidden rounded-full bg-purple-100">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                     <motion.div
                       key={`bar-${round}-${targetNumber}`}
                       initial={{ width: "100%" }}
@@ -298,7 +277,7 @@ export default function NumberMemoryPage() {
                         duration: flashDurationMs / 1000,
                         ease: "linear",
                       }}
-                      className="h-full rounded-full bg-gradient-to-r from-electric-purple via-electric-pink to-electric-orange"
+                      className="h-full rounded-full bg-mint"
                     />
                   </div>
                 </div>
@@ -308,10 +287,11 @@ export default function NumberMemoryPage() {
             {phase === "recall" && (
               <form
                 onSubmit={handleSubmitGuess}
-                className="flex min-h-[430px] flex-col items-center justify-center rounded-3xl border border-white/90 bg-white/95 p-6 text-center shadow-card-hover backdrop-blur-xl sm:p-8"
+                className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl border border-white/15 bg-onyx-surface p-6 text-center shadow-panel sm:p-8"
               >
-                <div className="inline-flex items-center gap-2 rounded-full bg-purple-100 px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-electric-purple">
-                  Round {round} · What was the {round}-digit number?
+                <div className="font-mono text-[11px] uppercase tracking-[0.22em] text-mint">
+                  ROUND {String(round).padStart(2, "0")} // RECALL {round}{" "}
+                  {round === 1 ? "DIGIT" : "DIGITS"}
                 </div>
 
                 <input
@@ -323,11 +303,11 @@ export default function NumberMemoryPage() {
                   onChange={(e) =>
                     setUserInput(e.target.value.replace(/[^0-9]/g, ""))
                   }
-                  placeholder="Type digits..."
-                  className="mt-6 w-full max-w-md rounded-2xl border-2 border-purple-200 bg-purple-50/40 px-5 py-4 text-center font-display text-3xl font-bold tracking-widest text-ink shadow-inner outline-none transition focus:border-electric-purple focus:bg-white sm:text-4xl"
+                  placeholder="Enter digits..."
+                  className="mt-6 w-full max-w-md rounded-2xl border border-white/20 bg-onyx px-5 py-4 text-center font-mono text-3xl font-bold tracking-[0.22em] text-white outline-none transition placeholder:text-chalk-subtle focus:border-mint sm:text-4xl"
                 />
 
-                {/* Quick touch/click numeric pad */}
+                {/* Minimal dark tactile keypad */}
                 <div className="mt-5 grid w-full max-w-xs grid-cols-5 gap-2">
                   {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map(
                     (d) => (
@@ -336,7 +316,7 @@ export default function NumberMemoryPage() {
                         type="button"
                         whileTap={{ scale: 0.9 }}
                         onClick={() => appendKeypadDigit(d)}
-                        className="rounded-xl border border-purple-100 bg-white py-2.5 font-display text-lg font-bold text-ink shadow-sm transition hover:border-purple-300 hover:bg-purple-50"
+                        className="rounded-xl border border-white/12 bg-onyx py-2.5 font-mono text-lg font-bold text-chalk transition hover:border-mint/50 hover:text-mint"
                       >
                         {d}
                       </motion.button>
@@ -349,9 +329,9 @@ export default function NumberMemoryPage() {
                     type="button"
                     onClick={backspaceKeypad}
                     aria-label="Backspace"
-                    className="flex items-center justify-center rounded-2xl border border-purple-200 bg-white px-4 py-3.5 text-ink-muted transition hover:bg-purple-50 hover:text-ink"
+                    className="flex items-center justify-center rounded-full border border-white/15 bg-onyx px-4 py-3.5 text-chalk-muted transition hover:border-white/35 hover:text-chalk"
                   >
-                    <Delete className="h-5 w-5" />
+                    <Delete className="h-4 w-4" />
                   </button>
 
                   <motion.button
@@ -359,10 +339,10 @@ export default function NumberMemoryPage() {
                     disabled={userInput.length === 0}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-electric-purple via-electric-pink to-electric-orange px-6 py-3.5 font-display text-base font-bold text-white shadow-glow disabled:opacity-45"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-full bg-mint px-6 py-3.5 text-xs font-bold uppercase tracking-[0.18em] text-onyx shadow-mint disabled:opacity-40"
                   >
                     <span>Submit</span>
-                    <Send className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4" />
                   </motion.button>
                 </div>
               </form>
@@ -370,16 +350,18 @@ export default function NumberMemoryPage() {
 
             {phase === "round_clear" && (
               <motion.div
-                initial={{ scale: 0.92, opacity: 0 }}
+                initial={{ scale: 0.95, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="flex min-h-[430px] flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-400 via-green-500 to-teal-500 p-8 text-center text-white shadow-xl"
+                className="flex min-h-[420px] flex-col items-center justify-center rounded-3xl bg-mint p-8 text-center text-onyx shadow-mint"
               >
-                <CheckCircle2 className="h-16 w-16 text-white" />
-                <div className="mt-3 font-display text-4xl font-bold">
-                  {round} {round === 1 ? "Digit" : "Digits"} Locked!
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-onyx text-mint">
+                  <Check className="h-7 w-7 stroke-[2.5]" />
                 </div>
-                <p className="mt-2 font-display text-lg font-semibold text-white/90">
-                  Get ready for {round + 1} digits...
+                <div className="mt-4 font-display text-5xl uppercase tracking-wide">
+                  {round} {round === 1 ? "DIGIT" : "DIGITS"} LOCKED
+                </div>
+                <p className="mt-2 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-onyx/75">
+                  Preparing {round + 1} digits...
                 </p>
               </motion.div>
             )}
