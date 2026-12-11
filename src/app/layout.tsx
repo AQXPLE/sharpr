@@ -6,6 +6,7 @@ import { MeshBackground } from "@/components/ui/MeshBackground";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { UpgradeModal } from "@/components/modals/UpgradeModal";
+import { CloudAuthModal } from "@/components/modals/CloudAuthModal";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -44,6 +45,7 @@ export default function RootLayout({
           <main className="flex-1">{children}</main>
           <Footer />
           <UpgradeModal />
+          <CloudAuthModal />
         </SharpRProvider>
       </body>
     </html>

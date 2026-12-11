@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Hash,
   Grid3X3,
+  Cloud,
 } from "lucide-react";
 import { useSharpR } from "@/context/SharpRContext";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,9 @@ export function Navbar() {
     currentStreak,
     todaysOfficialCount,
     openUpgradeModal,
+    openAuthModal,
+    cloudUser,
+    cloudSyncStatus,
     state,
   } = useSharpR();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -170,6 +174,37 @@ export function Navbar() {
                 </span>
               </motion.div>
             </Link>
+
+            {/* Cloud Sync Pill */}
+            <button
+              type="button"
+              onClick={openAuthModal}
+              title={
+                cloudUser
+                  ? `Synced as ${cloudUser.email}`
+                  : "Sync progress to Supabase Cloud"
+              }
+              className={cn(
+                "hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition md:flex",
+                cloudUser
+                  ? "border-emerald-200 bg-emerald-50/90 text-emerald-800 hover:bg-emerald-100/80"
+                  : "border-purple-200/70 bg-white/80 text-ink-muted hover:border-purple-300 hover:text-ink"
+              )}
+            >
+              <Cloud
+                className={cn(
+                  "h-3.5 w-3.5",
+                  cloudUser ? "text-emerald-600" : "text-electric-purple"
+                )}
+              />
+              <span>
+                {cloudUser
+                  ? cloudSyncStatus === "syncing"
+                    ? "Syncing"
+                    : "Synced"
+                  : "Sync"}
+              </span>
+            </button>
 
             {/* Pro Upgrade Pill */}
             <motion.button
