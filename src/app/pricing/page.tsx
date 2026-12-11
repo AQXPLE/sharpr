@@ -55,7 +55,7 @@ export default function PricingPage() {
         </p>
 
         {/* Billing Toggle */}
-        <div className="mt-8 inline-flex items-center gap-1 rounded-full border border-white/15 bg-onyx-surface p-1">
+        <div className="relative isolate mt-8 inline-flex items-center gap-1 rounded-full border border-white/15 bg-onyx-surface p-1">
           <button
             type="button"
             onClick={() => setBilling("monthly")}
@@ -70,10 +70,10 @@ export default function PricingPage() {
               <motion.span
                 layoutId="pricing-billing-pill"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 -z-10 rounded-full bg-indigo-electric"
+                className="absolute inset-0 z-0 rounded-full bg-indigo-electric"
               />
             )}
-            Monthly · $6
+            <span className="relative z-10">Monthly · $6</span>
           </button>
 
           <button
@@ -90,10 +90,10 @@ export default function PricingPage() {
               <motion.span
                 layoutId="pricing-billing-pill"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 -z-10 rounded-full bg-mint"
+                className="absolute inset-0 z-0 rounded-full bg-mint"
               />
             )}
-            <span>Lifetime · $25</span>
+            <span className="relative z-10">Lifetime · $25</span>
           </button>
         </div>
       </div>

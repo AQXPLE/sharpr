@@ -82,7 +82,7 @@ export function GameModeHeader({
 
         {/* Mode Toggle */}
         <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-          <div className="inline-flex rounded-full border border-white/15 bg-onyx p-1">
+          <div className="relative isolate inline-flex rounded-full border border-white/15 bg-onyx p-1">
             <button
               type="button"
               disabled={officialDone || isPlaying}
@@ -100,17 +100,19 @@ export function GameModeHeader({
                 <motion.span
                   layoutId={`mode-pill-${gameId}`}
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 -z-10 rounded-full bg-mint"
+                  className="absolute inset-0 z-0 rounded-full bg-mint"
                 />
               )}
-              {officialDone ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  <span>Daily Done</span>
-                </>
-              ) : (
-                <span>Official (1/Day)</span>
-              )}
+              <span className="relative z-10 flex items-center gap-1.5">
+                {officialDone ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Daily Done</span>
+                  </>
+                ) : (
+                  <span>Official (1/Day)</span>
+                )}
+              </span>
             </button>
 
             <button
@@ -128,10 +130,10 @@ export function GameModeHeader({
                 <motion.span
                   layoutId={`mode-pill-${gameId}`}
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 -z-10 rounded-full bg-indigo-electric"
+                  className="absolute inset-0 z-0 rounded-full bg-indigo-electric"
                 />
               )}
-              <span>Free Practice</span>
+              <span className="relative z-10">Free Practice</span>
             </button>
           </div>
 

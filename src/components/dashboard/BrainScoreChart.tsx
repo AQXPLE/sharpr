@@ -174,7 +174,7 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
                   stroke: "#01010D",
                   strokeWidth: 2,
                 }}
-                animationDuration={650}
+                animationDuration={300}
               />
             </AreaChart>
           </ResponsiveContainer>
