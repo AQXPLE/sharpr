@@ -1,4 +1,4 @@
-import { CoreGameId, PlanTier } from "./monetization";
+import { CoreGameId } from "./types";
 import {
   GAMES,
   isBetterRawScore,
@@ -33,12 +33,11 @@ export interface PersonalBestRecord {
 export interface SharpRState {
   version: number;
   seededAnchorDate: string;
+  hasRealAttempts: boolean;
   dailyRecords: Record<string, DailyRecord>;
   personalBests: Record<CoreGameId, PersonalBestRecord | null>;
   recentAttempts: GameAttempt[];
   totalPracticeRuns: number;
-  planTier: PlanTier;
-  proPreviewUnlocked: boolean;
 }
 
 export interface RecordAttemptResult {
@@ -55,7 +54,26 @@ export interface RecordAttemptResult {
   sevenDayAverageRaw: number | null;
 }
 
-const STORAGE_KEY = "sharpr_brain_state_v1";
+const STORAGE_KEY = "sharpr_brain_state_v3";
+
+export function createEmptyState(): SharpRState {
+  return {
+    version: 1,
+    seededAnchorDate: getTodayKey(),
+    hasRealAttempts: false,
+    dailyRecords: {},
+    personalBests: {
+      "reaction-time": null,
+      "number-memory": null,
+      "visual-memory": null,
+      "typing-speed": null,
+      "color-clash": null,
+      "speed-math": null,
+    },
+    recentAttempts: [],
+    totalPracticeRuns: 0,
+  };
+}
 
 // Deterministic pseudo-random generator for clean, repeatable demo seeding
 function mulberry32(seed: number) {
@@ -75,6 +93,9 @@ export function createSeededInitialState(): SharpRState {
     "reaction-time": null,
     "number-memory": null,
     "visual-memory": null,
+    "typing-speed": null,
+    "color-clash": null,
+    "speed-math": null,
   };
   const recentAttempts: GameAttempt[] = [];
 
@@ -85,30 +106,35 @@ export function createSeededInitialState(): SharpRState {
     const dateKey = getRelativeDateKey(daysAgo);
     const progress = (totalHistoryDays - daysAgo) / totalHistoryDays; // 0 -> 1 over 16 weeks
 
-    // Guarantee last 6 days (daysAgo 1..6) were played for an active 6-day streak!
-    // In last 30 days, play ~88% of days; earlier weeks ~68% consistency.
+    // Guarantee an exact 6-day active streak ending yesterday (daysAgo 1..6 played, daysAgo 7 rest)
+    const isForcedRest = daysAgo === 7;
     const mustPlay = daysAgo <= 6 || daysAgo === 30 || daysAgo === 29;
-    const playProbability = daysAgo <= 30 ? 0.88 : 0.68;
-    const playedToday = mustPlay || rand() < playProbability;
+    const playProbability = daysAgo <= 30 ? 0.86 : 0.68;
+    const playedToday = !isForcedRest && (mustPlay || rand() < playProbability);
 
     if (!playedToday) continue;
 
-    // Decide how many official games were completed that historical day (mostly all 3 in recent weeks)
+    // Decide how many official games were completed that historical day (3 to 6 in recent weeks)
+    const allIds: CoreGameId[] = [
+      "reaction-time",
+      "number-memory",
+      "visual-memory",
+      "typing-speed",
+      "color-clash",
+      "speed-math",
+    ];
     const numGames =
-      daysAgo <= 10
-        ? 3
-        : rand() < 0.76
-          ? 3
-          : rand() < 0.6
-            ? 2
-            : 1;
+      daysAgo <= 8
+        ? rand() < 0.72
+          ? 6
+          : 4
+        : rand() < 0.55
+          ? 5
+          : rand() < 0.65
+            ? 3
+            : 2;
 
-    const chosenGames: CoreGameId[] =
-      numGames === 3
-        ? ["reaction-time", "number-memory", "visual-memory"]
-        : numGames === 2
-          ? ["reaction-time", rand() < 0.5 ? "number-memory" : "visual-memory"]
-          : ["reaction-time"];
+    const chosenGames: CoreGameId[] = allIds.slice(0, numGames);
 
     const official: Partial<Record<CoreGameId, GameAttempt>> = {};
 
@@ -116,20 +142,32 @@ export function createSeededInitialState(): SharpRState {
       let rawValue = 0;
 
       if (gameId === "reaction-time") {
-        // Improve from ~288ms down toward ~222ms with natural variance (keep PB around ~212ms so player can beat it!)
         const meanMs = 286 - progress * 62;
         const jitter = (rand() - 0.48) * 26;
         rawValue = Math.max(212, Math.min(340, Math.round(meanMs + jitter)));
       } else if (gameId === "number-memory") {
-        // Improve from ~5 digits toward ~7-8 digits (keep PB at 8 digits so 9+ triggers PB confetti!)
         const meanDigits = 4.9 + progress * 2.65;
         const jitter = (rand() - 0.45) * 1.6;
         rawValue = Math.max(4, Math.min(8, Math.round(meanDigits + jitter)));
-      } else {
-        // Improve from Level 5 toward Level 8-9 (keep PB at Level 9 so Level 10+ triggers PB confetti!)
+      } else if (gameId === "visual-memory") {
         const meanLvl = 5.1 + progress * 3.3;
         const jitter = (rand() - 0.45) * 1.8;
         rawValue = Math.max(4, Math.min(9, Math.round(meanLvl + jitter)));
+      } else if (gameId === "typing-speed") {
+        // Improve from ~52 WPM toward ~74 WPM (PB around ~78 WPM so players can beat it!)
+        const meanWpm = 52 + progress * 22;
+        const jitter = (rand() - 0.48) * 10;
+        rawValue = Math.max(42, Math.min(78, Math.round(meanWpm + jitter)));
+      } else if (gameId === "color-clash") {
+        // Improve from ~16 matches toward ~26 matches in 30s
+        const meanPts = 16 + progress * 10;
+        const jitter = (rand() - 0.48) * 5;
+        rawValue = Math.max(12, Math.min(28, Math.round(meanPts + jitter)));
+      } else {
+        // speed-math: Improve from ~9 solved toward ~17 solved in 30s
+        const meanSolved = 9 + progress * 8;
+        const jitter = (rand() - 0.48) * 4;
+        rawValue = Math.max(6, Math.min(18, Math.round(meanSolved + jitter)));
       }
 
       const normalizedScore = normalizeGameScore(gameId, rawValue);
@@ -179,35 +217,39 @@ export function createSeededInitialState(): SharpRState {
   return {
     version: 1,
     seededAnchorDate: todayKey,
+    hasRealAttempts: false,
     dailyRecords,
     personalBests,
     recentAttempts: recentAttempts.slice(-30).reverse(),
     totalPracticeRuns: 42,
-    planTier: "free",
-    proPreviewUnlocked: false,
   };
 }
 
 export function loadSharpRState(): SharpRState {
   if (typeof window === "undefined") {
-    return createSeededInitialState();
+    return createEmptyState();
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const seeded = createSeededInitialState();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
+      return createEmptyState();
     }
     const parsed = JSON.parse(raw) as SharpRState;
     if (!parsed || parsed.version !== 1 || !parsed.dailyRecords) {
-      const seeded = createSeededInitialState();
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
+      return createEmptyState();
     }
     return parsed;
   } catch {
-    return createSeededInitialState();
+    return createEmptyState();
+  }
+}
+
+export function clearSharpRState(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors in private browsing
   }
 }
 
@@ -341,10 +383,10 @@ export function buildHeatmapWeeks(
       const compositeScore = rec?.compositeScore ?? null;
 
       let intensity: 0 | 1 | 2 | 3 | 4 = 0;
-      if (gamesCount === 1) intensity = 1;
-      else if (gamesCount === 2) intensity = 2;
-      else if (gamesCount >= 3) {
-        intensity = (compositeScore ?? 0) >= 780 ? 4 : 3;
+      if (gamesCount >= 1 && gamesCount <= 2) intensity = 1;
+      else if (gamesCount >= 3 && gamesCount <= 4) intensity = 2;
+      else if (gamesCount >= 5) {
+        intensity = (compositeScore ?? 0) >= 770 ? 4 : 3;
       }
 
       weekCol.push({
@@ -461,6 +503,7 @@ export function applyGameAttempt(
 
   const nextState: SharpRState = {
     ...prevState,
+    hasRealAttempts: true,
     dailyRecords: nextDailyRecords,
     personalBests: nextPersonalBests,
     recentAttempts: [attempt, ...prevState.recentAttempts].slice(0, 40),

@@ -50,11 +50,8 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
     <div className="rounded-3xl border border-white/12 bg-onyx-surface/90 p-6 shadow-panel backdrop-blur-xl sm:p-7">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">
-            CONSISTENCY{" "}
-            <span className="font-serif lowercase italic tracking-normal text-mint">
-              calendar
-            </span>
+          <h2 className="font-sans text-xl font-bold tracking-tight text-white sm:text-2xl">
+            Consistency Calendar
           </h2>
           <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-chalk-muted">
             <strong className="text-mint">{totalPlayedDays}</strong> active
@@ -66,10 +63,10 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
           {hoveredCell && !hoveredCell.isFuture ? (
             <div className="rounded-full border border-mint/35 bg-onyx px-3.5 py-1 font-mono text-[11px] text-chalk">
               <span>{hoveredCell.label}</span>
-              <span className="mx-2 text-white/20">//</span>
+              <span className="mx-2 text-white/25">·</span>
               {hoveredCell.gamesCount > 0 ? (
                 <span className="text-mint">
-                  {hoveredCell.gamesCount}/3 · SCORE {hoveredCell.compositeScore}
+                  {hoveredCell.gamesCount}/6 · Score {hoveredCell.compositeScore}
                 </span>
               ) : (
                 <span className="text-chalk-subtle">REST DAY</span>
@@ -140,7 +137,7 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
                         onMouseEnter={() => setHoveredCell(cell)}
                         onFocus={() => setHoveredCell(cell)}
                         onClick={() => setHoveredCell(cell)}
-                        title={`${cell.label}: ${cell.gamesCount}/3 games${
+                        title={`${cell.label}: ${cell.gamesCount}/6 games${
                           cell.compositeScore
                             ? ` (Score ${cell.compositeScore})`
                             : ""

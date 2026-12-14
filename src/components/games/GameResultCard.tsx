@@ -4,8 +4,8 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Flame, RotateCcw } from "lucide-react";
-import { CoreGameId } from "@/lib/monetization";
-import { formatRawScore, GAME_MAP, getScoreTierLabel } from "@/lib/scoring";
+import { CoreGameId } from "@/lib/types";
+import { formatRawScore, GAME_MAP, GAMES, getScoreTierLabel } from "@/lib/scoring";
 import { RecordAttemptResult } from "@/lib/storage";
 import { useSharpR } from "@/context/SharpRContext";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
@@ -49,7 +49,7 @@ export function GameResultCard({
       fireStreakCelebration();
     } else if (
       result.wasOfficialRecorded &&
-      result.completedOfficialCountToday === 3
+      result.completedOfficialCountToday === GAMES.length
     ) {
       fireMicroCelebration();
     }
@@ -70,7 +70,7 @@ export function GameResultCard({
         {result.wasOfficialRecorded ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/15 px-3.5 py-1 text-mint">
             <Check className="h-3.5 w-3.5" />
-            Official Daily Locked ({result.completedOfficialCountToday}/3)
+            Official Daily Locked ({result.completedOfficialCountToday}/{GAMES.length})
           </span>
         ) : (
           <span className="rounded-full border border-white/15 px-3.5 py-1 text-chalk-muted">
@@ -102,8 +102,8 @@ export function GameResultCard({
 
       {/* Monumental Score Reveal */}
       <div className="relative mt-6 text-center">
-        <div className="font-mono text-[11px] uppercase tracking-[0.24em] text-chalk-muted">
-          {game.name} // Result
+        <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-chalk-muted">
+          {game.name} Result
         </div>
 
         <div className="mt-2 flex items-baseline justify-center gap-2.5">
@@ -202,7 +202,7 @@ export function GameResultCard({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={onPlayOfficialNow}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-mint px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-onyx shadow-mint"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-mint px-6 py-3.5 text-xs font-bold text-onyx transition hover:bg-mint-bright"
             >
               <span>Take Official Daily Run</span>
               <ArrowRight className="h-4 w-4" />
@@ -236,7 +236,7 @@ export function GameResultCard({
                 <motion.div
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="flex h-full items-center justify-center gap-2 rounded-full bg-mint px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-onyx shadow-mint"
+                  className="flex h-full items-center justify-center gap-2 rounded-xl bg-mint px-6 py-3.5 text-xs font-bold text-onyx transition hover:bg-mint-bright"
                 >
                   <span>Next Daily Drill</span>
                   <ArrowRight className="h-4 w-4" />
@@ -247,7 +247,7 @@ export function GameResultCard({
                 <motion.div
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="flex h-full items-center justify-center gap-2 rounded-full bg-mint px-6 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-onyx shadow-mint"
+                  className="flex h-full items-center justify-center gap-2 rounded-xl bg-mint px-6 py-3.5 text-xs font-bold text-onyx transition hover:bg-mint-bright"
                 >
                   <span>Open Brain Score</span>
                   <ArrowRight className="h-4 w-4" />

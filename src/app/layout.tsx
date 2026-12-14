@@ -10,7 +10,6 @@ import { SharpRProvider } from "@/context/SharpRContext";
 import { MeshBackground } from "@/components/ui/MeshBackground";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { UpgradeModal } from "@/components/modals/UpgradeModal";
 import { CloudAuthModal } from "@/components/modals/CloudAuthModal";
 
 const anton = Anton({
@@ -46,6 +45,10 @@ export const metadata: Metadata = {
   title: "SharpR. — Cognitive Benchmarks Against Yesterday's You",
   description:
     "Daily reflex, digit span, and spatial memory benchmarks built around your own trajectory over time.",
+  icons: {
+    icon: "/sharpr-logo.png",
+    apple: "/sharpr-logo.png",
+  },
 };
 
 export default function RootLayout({
@@ -64,7 +67,6 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
-          <UpgradeModal />
           <CloudAuthModal />
         </SharpRProvider>
       </body>

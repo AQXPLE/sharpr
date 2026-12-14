@@ -27,12 +27,21 @@ export function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
           <div>
-            <div className="flex items-baseline">
-              <span className="font-sans text-xl font-bold tracking-tight text-chalk">
-                SharpR
-              </span>
-              <span className="font-serif text-2xl text-mint">.</span>
-              <span className="ml-3 rounded-full border border-white/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-chalk-muted">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/sharpr-logo.png"
+                alt="SharpR logo"
+                width={26}
+                height={26}
+                className="h-6 w-6 rounded-md border border-white/10 object-cover"
+              />
+              <div className="flex items-baseline">
+                <span className="font-sans text-xl font-bold tracking-tight text-chalk">
+                  SharpR
+                </span>
+                <span className="font-serif text-2xl text-mint">.</span>
+              </div>
+              <span className="ml-1 rounded-full border border-white/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-chalk-muted">
                 Build 01
               </span>
             </div>
@@ -42,33 +51,33 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-chalk-muted">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-chalk-muted">
             <Link href="/" className="transition hover:text-mint">
-              Index
+              Home
             </Link>
-            <Link
-              href="/games/reaction-time"
-              className="transition hover:text-mint"
-            >
-              01 Reflex
+            <Link href="/games/reaction-time" className="transition hover:text-mint">
+              Reflex
             </Link>
-            <Link
-              href="/games/number-memory"
-              className="transition hover:text-mint"
-            >
-              02 Digits
+            <Link href="/games/number-memory" className="transition hover:text-mint">
+              Numbers
             </Link>
-            <Link
-              href="/games/visual-memory"
-              className="transition hover:text-mint"
-            >
-              03 Spatial
+            <Link href="/games/visual-memory" className="transition hover:text-mint">
+              Visual
+            </Link>
+            <Link href="/games/typing-speed" className="transition hover:text-mint">
+              Typing
+            </Link>
+            <Link href="/games/color-clash" className="transition hover:text-mint">
+              Color Clash
+            </Link>
+            <Link href="/games/speed-math" className="transition hover:text-mint">
+              Speed Math
             </Link>
             <Link href="/dashboard" className="transition hover:text-mint">
-              Logbook
+              Dashboard
             </Link>
-            <Link href="/pricing" className="transition hover:text-mint">
-              Pricing
+            <Link href="/login" className="transition hover:text-mint">
+              Sign in
             </Link>
           </div>
         </div>
@@ -76,8 +85,7 @@ export function Footer() {
         {/* Quiet Lab Controls */}
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/[0.07] pt-6 font-mono text-[11px] text-chalk-subtle sm:flex-row sm:items-center">
           <div>
-            SANDBOX CONTROLS // Local persistence active + 16-week historical
-            seed
+            Prototype Controls · Local persistence active with 16-week baseline
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

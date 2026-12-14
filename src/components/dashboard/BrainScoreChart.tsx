@@ -10,9 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Lock } from "lucide-react";
 import { ChartPoint30D } from "@/lib/storage";
-import { useSharpR } from "@/context/SharpRContext";
 
 interface BrainScoreChartProps {
   data: ChartPoint30D[];
@@ -52,11 +50,10 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
 }
 
 export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
-  const { openUpgradeModal, state } = useSharpR();
-
   const activePoints = data.filter((d) => d.score !== null);
-  const firstScore = activePoints[0]?.score ?? 650;
-  const lastScore = activePoints[activePoints.length - 1]?.score ?? 774;
+  const hasTrend = activePoints.length >= 2;
+  const firstScore = activePoints[0]?.score ?? 0;
+  const lastScore = activePoints[activePoints.length - 1]?.score ?? 0;
   const delta = lastScore - firstScore;
   const xTicks = [
     data[0]?.label,
@@ -71,47 +68,38 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="font-display text-2xl uppercase tracking-wide text-white sm:text-3xl">
-              BRAIN SCORE{" "}
-              <span className="font-serif lowercase italic tracking-normal text-mint">
-                last 30 days
-              </span>
+            <h2 className="font-sans text-xl font-bold tracking-tight text-white sm:text-2xl">
+              30-Day Brain Score
             </h2>
-            {delta >= 0 && (
+            {hasTrend && (
               <span className="rounded-full bg-mint/15 px-3 py-0.5 font-mono text-[11px] font-bold text-mint">
-                +{delta} PTS
+                {delta >= 0 ? `+${delta}` : delta} PTS
               </span>
             )}
           </div>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-chalk-subtle">
-            Composite daily index // Reflex · Digit Span · Spatial Matrix
+          <p className="mt-1 text-xs text-chalk-muted">
+            Composite daily index across your 6 SharpR benchmarks
           </p>
         </div>
 
-        {/* Horizon Pills */}
-        <div className="inline-flex self-start rounded-full border border-white/12 bg-onyx p-1 font-mono text-[11px] sm:self-auto">
-          <span className="rounded-full bg-indigo-electric px-3.5 py-1 font-bold text-white">
-            30D
-          </span>
-          {(["90D", "1Y", "ALL"] as const).map((range) => (
-            <button
-              key={range}
-              type="button"
-              onClick={() => openUpgradeModal(`${range} Archive`)}
-              className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-chalk-muted transition hover:text-mint"
-            >
-              <span>{range}</span>
-              {!state.proPreviewUnlocked && (
-                <Lock className="h-2.5 w-2.5 text-mint/70" />
-              )}
-            </button>
-          ))}
-        </div>
+        <span className="self-start rounded-full border border-white/12 bg-onyx px-3.5 py-1.5 font-mono text-[11px] font-semibold text-mint sm:self-auto">
+          Last 30 Days
+        </span>
       </div>
 
       <div className="mt-6 h-[270px] w-full">
         {!isHydrated ? (
           <div className="h-full w-full animate-pulse rounded-2xl bg-white/[0.04]" />
+        ) : activePoints.length === 0 ? (
+          <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-onyx/60 px-6 text-center">
+            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-mint">
+              No Sessions Logged Yet
+            </div>
+            <p className="mt-2 max-w-sm text-sm text-chalk-muted">
+              Complete your first official drill today to plot Day 1 of your
+              30-day Brain Score trajectory.
+            </p>
+          </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart

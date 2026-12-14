@@ -1,32 +1,30 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { CoreGameId } from "./monetization";
+import { CoreGameId } from "./types";
 import { isBetterRawScore } from "./scoring";
 import {
+  createEmptyState,
   DailyRecord,
   GameAttempt,
   PersonalBestRecord,
   SharpRState,
 } from "./storage";
+import {
+  getSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from "./supabase/client";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseKey);
-
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+export { isSupabaseConfigured };
+export const supabase = getSupabaseBrowserClient();
 
 export async function upsertCloudProfile(params: {
   userId: string;
   email?: string | null;
   currentStreak: number;
   bestStreak: number;
-}) {
-  if (!supabase) return;
+}): Promise<boolean> {
+  const client = getSupabaseBrowserClient();
+  if (!client) return false;
   const displayName = params.email ? params.email.split("@")[0] : null;
-  await supabase.from("profiles").upsert(
+  const { error } = await client.from("profiles").upsert(
     {
       id: params.userId,
       display_name: displayName,
@@ -36,6 +34,7 @@ export async function upsertCloudProfile(params: {
     },
     { onConflict: "id" }
   );
+  return !error;
 }
 
 export async function pushAttemptToCloud(params: {
@@ -44,13 +43,13 @@ export async function pushAttemptToCloud(params: {
   todayRecord: DailyRecord;
   currentStreak: number;
   bestStreak: number;
-}) {
-  if (!supabase) return;
+}): Promise<{ ok: boolean; error?: string }> {
+  const client = getSupabaseBrowserClient();
+  if (!client) return { ok: false, error: "Supabase not configured" };
 
   const { userId, attempt, todayRecord, currentStreak, bestStreak } = params;
 
-  // 1. Insert attempt row
-  await supabase.from("game_attempts").insert({
+  const { error: attemptErr } = await client.from("game_attempts").insert({
     user_id: userId,
     game_id: attempt.gameId,
     play_mode: attempt.mode,
@@ -59,10 +58,13 @@ export async function pushAttemptToCloud(params: {
     played_date: attempt.dateKey,
   });
 
-  // 2. If an official attempt exists today, upsert daily_brain_scores rollup
+  if (attemptErr) {
+    return { ok: false, error: attemptErr.message };
+  }
+
   const officialCount = Object.keys(todayRecord.official).length;
   if (officialCount > 0 && todayRecord.compositeScore !== null) {
-    await supabase.from("daily_brain_scores").upsert(
+    const { error: dailyErr } = await client.from("daily_brain_scores").upsert(
       {
         user_id: userId,
         score_date: todayRecord.dateKey,
@@ -72,26 +74,39 @@ export async function pushAttemptToCloud(params: {
           todayRecord.official["number-memory"]?.normalizedScore ?? null,
         visual_score:
           todayRecord.official["visual-memory"]?.normalizedScore ?? null,
+        typing_score:
+          todayRecord.official["typing-speed"]?.normalizedScore ?? null,
+        color_clash_score:
+          todayRecord.official["color-clash"]?.normalizedScore ?? null,
+        speed_math_score:
+          todayRecord.official["speed-math"]?.normalizedScore ?? null,
         composite_score: todayRecord.compositeScore,
         games_completed: officialCount,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,score_date" }
     );
+
+    if (dailyErr) {
+      return { ok: false, error: dailyErr.message };
+    }
   }
 
-  // 3. Update profile streak stats
-  await supabase
-    .from("profiles")
-    .upsert(
-      {
-        id: userId,
-        current_streak: currentStreak,
-        best_streak: bestStreak,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "id" }
-    );
+  const { error: profileErr } = await client.from("profiles").upsert(
+    {
+      id: userId,
+      current_streak: currentStreak,
+      best_streak: bestStreak,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" }
+  );
+
+  if (profileErr) {
+    return { ok: false, error: profileErr.message };
+  }
+
+  return { ok: true };
 }
 
 interface CloudAttemptRow {
@@ -104,33 +119,36 @@ interface CloudAttemptRow {
   created_at: string;
 }
 
-export async function mergeCloudProgressIntoState(
-  userId: string,
-  localState: SharpRState
+export async function loadCloudProgressState(
+  userId: string
 ): Promise<SharpRState> {
-  if (!supabase) return localState;
+  const fresh = createEmptyState();
+  const client = getSupabaseBrowserClient();
+  if (!client) return fresh;
 
-  const { data: rows, error } = await supabase
+  // Fetch newest 400 real attempts strictly belonging to this user
+  const { data: rows, error } = await client
     .from("game_attempts")
     .select(
       "id, game_id, play_mode, raw_value, normalized_score, played_date, created_at"
     )
     .eq("user_id", userId)
-    .order("played_date", { ascending: true })
+    .order("played_date", { ascending: false })
     .limit(400);
 
   if (error || !rows || rows.length === 0) {
-    return localState;
+    return fresh;
   }
 
-  const nextDailyRecords: Record<string, DailyRecord> = {
-    ...localState.dailyRecords,
-  };
+  const chronological = [...(rows as CloudAttemptRow[])].reverse();
+  const nextDailyRecords: Record<string, DailyRecord> = {};
   const nextPersonalBests: Record<CoreGameId, PersonalBestRecord | null> = {
-    ...localState.personalBests,
+    ...fresh.personalBests,
   };
+  const recentAttempts: GameAttempt[] = [];
+  let totalPracticeRuns = 0;
 
-  for (const row of rows as CloudAttemptRow[]) {
+  for (const row of chronological) {
     const rawNum = Number(row.raw_value);
     const attempt: GameAttempt = {
       id: `cloud-${row.id}`,
@@ -141,6 +159,8 @@ export async function mergeCloudProgressIntoState(
       timestamp: new Date(row.created_at).getTime(),
       dateKey: row.played_date,
     };
+
+    recentAttempts.push(attempt);
 
     const existingDay: DailyRecord = nextDailyRecords[row.played_date] ?? {
       dateKey: row.played_date,
@@ -168,6 +188,12 @@ export async function mergeCloudProgressIntoState(
         official: updatedOfficial,
         compositeScore,
       };
+    } else {
+      totalPracticeRuns++;
+      nextDailyRecords[row.played_date] = {
+        ...existingDay,
+        practiceRuns: existingDay.practiceRuns + 1,
+      };
     }
 
     const pb = nextPersonalBests[row.game_id];
@@ -181,8 +207,11 @@ export async function mergeCloudProgressIntoState(
   }
 
   return {
-    ...localState,
+    ...fresh,
+    hasRealAttempts: true,
     dailyRecords: nextDailyRecords,
     personalBests: nextPersonalBests,
+    recentAttempts: recentAttempts.slice(-40).reverse(),
+    totalPracticeRuns,
   };
 }

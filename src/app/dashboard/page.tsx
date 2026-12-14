@@ -8,7 +8,6 @@ import { useSharpR } from "@/context/SharpRContext";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
 import { BrainScoreChart } from "@/components/dashboard/BrainScoreChart";
 import { ActivityHeatmap } from "@/components/dashboard/ActivityHeatmap";
-import { ProLockedSection } from "@/components/dashboard/ProLockedSection";
 import { formatRawScore, GAMES, getScoreTierLabel } from "@/lib/scoring";
 import { cn, formatWeekdayShort, getRelativeDateKey } from "@/lib/utils";
 
@@ -26,8 +25,11 @@ export default function DashboardPage() {
     state,
   } = useSharpR();
 
-  const scoreToShow = isHydrated ? displayBrainScore : 774;
-  const tier = getScoreTierLabel(scoreToShow);
+  const scoreToShow = isHydrated ? displayBrainScore : 0;
+  const hasAnyScore = scoreToShow > 0;
+  const tier = hasAnyScore
+    ? getScoreTierLabel(scoreToShow)
+    : { code: "NEW", label: "Unranked" };
 
   const last7Days = Array.from({ length: 7 }, (_, idx) => {
     const daysAgo = 6 - idx;
@@ -47,25 +49,25 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="mb-8 flex flex-col justify-between gap-3 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-mint">
-            PERSONAL LOGBOOK // RETENTION ENGINE
+          <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-mint">
+            Personal Logbook
           </div>
-          <h1 className="mt-2 font-display text-4xl uppercase tracking-wide text-white sm:text-5xl">
-            YOUR COGNITIVE{" "}
-            <span className="font-serif lowercase italic tracking-normal text-mint">
-              dashboard.
-            </span>
+          <h1 className="mt-1.5 font-sans text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Your Cognitive Dashboard
           </h1>
         </div>
 
-        <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-chalk-muted">
-          {isHydrated && todaysOfficialCount === 3 ? (
+        <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-chalk-muted">
+          {isHydrated && todaysOfficialCount === GAMES.length ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/15 px-3.5 py-1.5 text-mint">
               <Check className="h-3.5 w-3.5" />
-              3/3 Daily Benchmarks Logged
+              {GAMES.length}/{GAMES.length} Daily Benchmarks Logged
             </span>
           ) : (
-            <span>Complete 3 official drills daily to lock today&apos;s score</span>
+            <span>
+              Play any of today&apos;s {GAMES.length} official drills to update
+              your score
+            </span>
           )}
         </div>
       </div>
@@ -82,31 +84,35 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.22em]">
             <span className="text-mint">
               {isHydrated && todaysCompositeScore !== null
-                ? `TODAY'S BRAIN SCORE // ${todaysOfficialCount} OF 3`
-                : "LATEST BASELINE INDEX // 0 OF 3 TODAY"}
+                ? `Today's Brain Score · ${todaysOfficialCount} of ${GAMES.length}`
+                : hasAnyScore
+                  ? `Latest Baseline Index · 0 of ${GAMES.length} Today`
+                  : `Today's Brain Score · 0 of ${GAMES.length} Completed`}
             </span>
             <span className="rounded-full border border-white/25 px-3 py-0.5 text-white">
               {tier.code} · {tier.label}
             </span>
           </div>
 
-          <div className="mt-5 flex items-baseline gap-3">
-            <span className="font-display text-8xl leading-none tracking-wide text-white sm:text-[6.5rem]">
+          <div className="mt-5 flex items-baseline gap-2.5 sm:gap-3">
+            <span className="font-display text-6xl leading-none tracking-wide text-white sm:text-[6.5rem]">
               <AnimatedNumber value={scoreToShow} duration={1.05} />
             </span>
-            <span className="font-mono text-lg text-white/60">/ 1000</span>
+            <span className="font-mono text-base text-white/60 sm:text-lg">/ 1000</span>
           </div>
 
           <p className="mt-2 max-w-md text-xs leading-relaxed text-white/80 sm:text-sm">
             {isHydrated && todaysOfficialCount === 0
-              ? "Showing your most recent baseline score. Run today's three drills below to post today's official index."
-              : isHydrated && todaysOfficialCount < 3
-                ? `Provisional average from ${todaysOfficialCount} benchmark${todaysOfficialCount === 1 ? "" : "s"} today—finish the remaining ${3 - todaysOfficialCount} to lock it in.`
-                : "All three daily benchmarks locked in for today. Unlimited free practice remains open."}
+              ? hasAnyScore
+                ? "Showing your most recent baseline score. Run today's drills below to post today's official index."
+                : "Your logbook is fresh. Complete any of the 6 drills below to establish your first official Brain Score."
+              : isHydrated && todaysOfficialCount < GAMES.length
+                ? `Provisional average from ${todaysOfficialCount} benchmark${todaysOfficialCount === 1 ? "" : "s"} today—finish more drills to refine your score.`
+                : `All ${GAMES.length} daily benchmarks locked in for today. Unlimited free practice remains open.`}
           </p>
 
-          {/* 3 Daily Pillars */}
-          <div className="mt-7 grid gap-3 sm:grid-cols-3">
+          {/* 6 Daily Pillars */}
+          <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             {GAMES.map((game) => {
               const attempt = isHydrated
                 ? getTodaysOfficialAttempt(game.id)
@@ -166,7 +172,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em]">
               <span className="text-mint">STREAK COUNTER</span>
               <span className="text-chalk-muted">
-                BEST {isHydrated ? bestStreak : 14}D
+                BEST {isHydrated ? bestStreak : 0}D
               </span>
             </div>
 
@@ -183,18 +189,20 @@ export default function DashboardPage() {
                 <div className="flex items-baseline gap-2">
                   <span className="font-display text-7xl leading-none tracking-wide text-white">
                     <AnimatedNumber
-                      value={isHydrated ? currentStreak : 6}
+                      value={isHydrated ? currentStreak : 0}
                       duration={0.9}
                     />
                   </span>
-                  <span className="font-serif text-2xl italic text-mint">
-                    days
+                  <span className="font-sans text-base font-medium text-chalk-muted">
+                    {currentStreak === 1 ? "day" : "days"}
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-chalk-muted">
                   {isHydrated && todaysOfficialCount > 0
                     ? "Today's check-in is locked."
-                    : `Play 1 official drill to reach day ${(isHydrated ? currentStreak : 6) + 1}.`}
+                    : currentStreak === 0
+                      ? "Play 1 official drill today to start Day 1."
+                      : `Play 1 official drill to reach day ${currentStreak + 1}.`}
                 </div>
               </div>
             </div>
@@ -213,7 +221,7 @@ export default function DashboardPage() {
                 >
                   <div
                     className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl transition",
+                      "flex aspect-square w-full max-w-[36px] items-center justify-center rounded-xl transition",
                       day.played
                         ? "bg-mint text-onyx shadow-[0_0_14px_rgba(136,249,192,0.35)]"
                         : day.isToday
@@ -242,9 +250,9 @@ export default function DashboardPage() {
             {isHydrated && todaysOfficialCount === 0 && (
               <Link
                 href="/games/reaction-time"
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-mint py-2.5 text-[11px] font-bold uppercase tracking-[0.16em] text-onyx shadow-mint"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-mint py-2.5 text-xs font-bold text-onyx transition hover:bg-mint-bright"
               >
-                <span>Extend Streak Now</span>
+                <span>Extend streak now</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
@@ -260,11 +268,6 @@ export default function DashboardPage() {
       {/* CONSISTENCY HEATMAP */}
       <div className="mt-6">
         <ActivityHeatmap weeks={heatmapWeeks} />
-      </div>
-
-      {/* LOCKED PRO SECTION */}
-      <div className="mt-8">
-        <ProLockedSection />
       </div>
     </div>
   );

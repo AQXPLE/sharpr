@@ -7,6 +7,12 @@
     color-scheme: dark;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     @apply bg-onyx font-sans text-chalk antialiased selection:bg-mint selection:text-onyx;
   }

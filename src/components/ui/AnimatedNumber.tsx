@@ -16,21 +16,24 @@ interface AnimatedNumberProps {
 export function AnimatedNumber({
   value,
   decimals = 0,
-  duration = 0.95,
+  duration = 0.85,
   prefix = "",
   suffix = "",
   className = "",
   formatThousands = true,
 }: AnimatedNumberProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const isInView = useInView(ref, { once: true, margin: "-20px" });
-  const prevValueRef = useRef<number>(0);
-  const [display, setDisplay] = useState<number>(0);
+  const isInView = useInView(ref, { once: true, amount: "some" });
+  const prevValueRef = useRef<number>(value);
+  const hasAnimatedRef = useRef<boolean>(false);
+  const [display, setDisplay] = useState<number>(value);
 
   useEffect(() => {
     if (!isInView) return;
 
-    const from = prevValueRef.current;
+    const from = hasAnimatedRef.current ? prevValueRef.current : 0;
+    hasAnimatedRef.current = true;
+
     const controls = animate(from, value, {
       duration,
       ease: [0.16, 1, 0.3, 1],

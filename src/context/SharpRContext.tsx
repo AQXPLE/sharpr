@@ -9,16 +9,17 @@ import React, {
   useState,
 } from "react";
 import type { User } from "@supabase/supabase-js";
-import { CoreGameId, PlanTier } from "@/lib/monetization";
+import { CoreGameId } from "@/lib/types";
 import { GAMES } from "@/lib/scoring";
 import {
   applyGameAttempt,
   buildHeatmapWeeks,
   buildLast30DaysSeries,
   ChartPoint30D,
+  clearSharpRState,
   computeBestStreak,
   computeCurrentStreak,
-  createSeededInitialState,
+  createEmptyState,
   DailyRecord,
   GameAttempt,
   getSevenDayAverageRaw,
@@ -29,14 +30,15 @@ import {
   SharpRState,
 } from "@/lib/storage";
 import {
-  mergeCloudProgressIntoState,
+  loadCloudProgressState,
   pushAttemptToCloud,
-  supabase,
   upsertCloudProfile,
 } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getRelativeDateKey, getTodayKey } from "@/lib/utils";
+import type { AuthMode } from "@/components/auth/AuthPanel";
 
-export type CloudSyncStatus = "local" | "syncing" | "synced";
+export type CloudSyncStatus = "local" | "syncing" | "synced" | "error";
 
 interface SharpRContextValue {
   isHydrated: boolean;
@@ -61,15 +63,12 @@ interface SharpRContextValue {
   ) => RecordAttemptResult;
   resetTodayOfficialRuns: () => void;
   resetAllDemoData: () => void;
-  upgradeModalOpen: boolean;
-  upgradeModalSource: string;
-  openUpgradeModal: (source?: string) => void;
-  closeUpgradeModal: () => void;
-  toggleProPreview: (tier?: PlanTier) => void;
   cloudUser: User | null;
   cloudSyncStatus: CloudSyncStatus;
   authModalOpen: boolean;
-  openAuthModal: () => void;
+  authModalMode: AuthMode;
+  setAuthModalMode: (mode: AuthMode) => void;
+  openAuthModal: (mode?: AuthMode) => void;
   closeAuthModal: () => void;
   signOutCloud: () => Promise<void>;
 }
@@ -77,66 +76,82 @@ interface SharpRContextValue {
 const SharpRContext = createContext<SharpRContextValue | null>(null);
 
 export function SharpRProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<SharpRState>(() => createSeededInitialState());
+  const [state, setState] = useState<SharpRState>(() => createEmptyState());
   const [isHydrated, setIsHydrated] = useState(false);
-  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
-  const [upgradeModalSource, setUpgradeModalSource] = useState("Pro Analytics");
   const [cloudUser, setCloudUser] = useState<User | null>(null);
   const [cloudSyncStatus, setCloudSyncStatus] =
     useState<CloudSyncStatus>("local");
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthMode>("login");
 
   useEffect(() => {
     const loaded = loadSharpRState();
     setState(loaded);
     setIsHydrated(true);
 
+    const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
 
-    const hydrateSession = async () => {
-      if (!supabase) return;
-      const { data } = await supabase.auth.getUser();
-      if (data.user) {
-        setCloudUser(data.user);
-        setCloudSyncStatus("syncing");
-        const merged = await mergeCloudProgressIntoState(data.user.id, loaded);
-        setState(merged);
-        saveSharpRState(merged);
-        await upsertCloudProfile({
-          userId: data.user.id,
-          email: data.user.email,
-          currentStreak: computeCurrentStreak(merged.dailyRecords),
-          bestStreak: computeBestStreak(merged.dailyRecords),
-        });
-        setCloudSyncStatus("synced");
+    let syncedUserId: string | null = null;
+    let activeRequest = 0;
+
+    const syncUserSession = async (
+      user: User,
+      shouldUpsertProfile: boolean
+    ) => {
+      setCloudUser(user);
+
+      // Avoid redundant parallel fetches when INITIAL_SESSION and SIGNED_IN fire back-to-back
+      if (syncedUserId === user.id && !shouldUpsertProfile) {
+        return;
+      }
+
+      const reqId = ++activeRequest;
+      syncedUserId = user.id;
+      setCloudSyncStatus("syncing");
+      try {
+        // Load strictly this user's real cloud attempts (brand new accounts start at 0)
+        const cloudState = await loadCloudProgressState(user.id);
+        if (reqId !== activeRequest) return;
+        setState(cloudState);
+        saveSharpRState(cloudState);
+
+        if (shouldUpsertProfile) {
+          const ok = await upsertCloudProfile({
+            userId: user.id,
+            email: user.email,
+            currentStreak: computeCurrentStreak(cloudState.dailyRecords),
+            bestStreak: computeBestStreak(cloudState.dailyRecords),
+          });
+          if (reqId === activeRequest) {
+            setCloudSyncStatus(ok ? "synced" : "error");
+          }
+        } else {
+          setCloudSyncStatus("synced");
+        }
+      } catch {
+        if (reqId === activeRequest) {
+          setCloudSyncStatus("error");
+        }
       }
     };
 
-    void hydrateSession();
-
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         const nextUser = session?.user ?? null;
-        setCloudUser(nextUser);
         if (!nextUser) {
+          syncedUserId = null;
+          setCloudUser(null);
           setCloudSyncStatus("local");
+          if (event === "SIGNED_OUT") {
+            const empty = createEmptyState();
+            setState(empty);
+            clearSharpRState();
+          }
           return;
         }
-        setCloudSyncStatus("syncing");
-        const currentLocal = loadSharpRState();
-        void mergeCloudProgressIntoState(nextUser.id, currentLocal).then(
-          async (merged) => {
-            setState(merged);
-            saveSharpRState(merged);
-            await upsertCloudProfile({
-              userId: nextUser.id,
-              email: nextUser.email,
-              currentStreak: computeCurrentStreak(merged.dailyRecords),
-              bestStreak: computeBestStreak(merged.dailyRecords),
-            });
-            setCloudSyncStatus("synced");
-          }
-        );
+        // Only write to profiles on explicit sign-in; INITIAL_SESSION & TOKEN_REFRESHED just read
+        void syncUserSession(nextUser, event === "SIGNED_IN");
       }
     );
 
@@ -167,7 +182,7 @@ export function SharpRProvider({ children }: { children: React.ReactNode }) {
       const rec = state.dailyRecords[getRelativeDateKey(i)];
       if (rec?.compositeScore) return rec.compositeScore;
     }
-    return 768;
+    return 0;
   }, [state.dailyRecords]);
 
   const todaysCompositeScore = todayRecord.compositeScore;
@@ -238,8 +253,8 @@ export function SharpRProvider({ children }: { children: React.ReactNode }) {
           todayRecord: updatedToday,
           currentStreak: summary.newStreak,
           bestStreak: computeBestStreak(nextState.dailyRecords),
-        }).finally(() => {
-          setCloudSyncStatus("synced");
+        }).then((res) => {
+          setCloudSyncStatus(res.ok ? "synced" : "error");
         });
       }
 
@@ -261,44 +276,28 @@ export function SharpRProvider({ children }: { children: React.ReactNode }) {
   }, [state]);
 
   const resetAllDemoData = useCallback(() => {
-    const fresh = createSeededInitialState();
+    const fresh = createEmptyState();
     setState(fresh);
-    saveSharpRState(fresh);
+    clearSharpRState();
   }, []);
 
-  const openUpgradeModal = useCallback((source = "Pro Analytics") => {
-    setUpgradeModalSource(source);
-    setUpgradeModalOpen(true);
+  const openAuthModal = useCallback((mode: AuthMode = "login") => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
   }, []);
-
-  const closeUpgradeModal = useCallback(() => {
-    setUpgradeModalOpen(false);
-  }, []);
-
-  const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
   const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
 
   const signOutCloud = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
     if (supabase) {
       await supabase.auth.signOut();
     }
     setCloudUser(null);
     setCloudSyncStatus("local");
+    const empty = createEmptyState();
+    setState(empty);
+    clearSharpRState();
   }, []);
-
-  const toggleProPreview = useCallback(
-    (tier: PlanTier = "pro_lifetime") => {
-      const unlocking = !state.proPreviewUnlocked;
-      const nextState: SharpRState = {
-        ...state,
-        proPreviewUnlocked: unlocking,
-        planTier: unlocking ? tier : "free",
-      };
-      setState(nextState);
-      saveSharpRState(nextState);
-    },
-    [state]
-  );
 
   const value = useMemo<SharpRContextValue>(
     () => ({
@@ -320,14 +319,11 @@ export function SharpRProvider({ children }: { children: React.ReactNode }) {
       recordAttempt,
       resetTodayOfficialRuns,
       resetAllDemoData,
-      upgradeModalOpen,
-      upgradeModalSource,
-      openUpgradeModal,
-      closeUpgradeModal,
-      toggleProPreview,
       cloudUser,
       cloudSyncStatus,
       authModalOpen,
+      authModalMode,
+      setAuthModalMode,
       openAuthModal,
       closeAuthModal,
       signOutCloud,
@@ -351,14 +347,10 @@ export function SharpRProvider({ children }: { children: React.ReactNode }) {
       recordAttempt,
       resetTodayOfficialRuns,
       resetAllDemoData,
-      upgradeModalOpen,
-      upgradeModalSource,
-      openUpgradeModal,
-      closeUpgradeModal,
-      toggleProPreview,
       cloudUser,
       cloudSyncStatus,
       authModalOpen,
+      authModalMode,
       openAuthModal,
       closeAuthModal,
       signOutCloud,
