@@ -45,15 +45,15 @@ export function CloudAuthModal() {
               </button>
 
               <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-mint">
-                SharpR Account
+                Daily Benchmark Account
               </div>
 
               <h2 className="mt-2 font-sans text-2xl font-bold tracking-tight text-white">
                 {cloudUser
                   ? "Your logbook is synced"
                   : authModalMode === "signup"
-                    ? "Create your SharpR account"
-                    : "Welcome back to SharpR"}
+                    ? "Create your account"
+                    : "Welcome back"}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-chalk-muted">
                 {authModalMode === "signup"

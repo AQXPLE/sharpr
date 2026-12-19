@@ -133,7 +133,7 @@ export function AuthPanel({
       if (!res.ok) {
         if (payload.code === "no_account") {
           setErrorMsg(
-            payload.error || "No SharpR account found for that email yet."
+            payload.error || "No Daily Benchmark account found for that email yet."
           );
           setSuggestSignup(true);
         } else {
@@ -491,7 +491,7 @@ export function AuthPanel({
       <div className="border-t border-white/10 pt-3.5 text-center text-xs text-chalk-muted">
         {mode === "login" ? (
           <>
-            New to SharpR?{" "}
+            New to Daily Benchmark?{" "}
             <button
               type="button"
               onClick={() => setMode("signup")}

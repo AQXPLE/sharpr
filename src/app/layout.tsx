@@ -42,9 +42,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SharpR. — Cognitive Benchmarks Against Yesterday's You",
+  title: "Daily Benchmark — Cognitive Benchmarks Against Yesterday's You",
   description:
-    "Daily reflex, digit span, and spatial memory benchmarks built around your own trajectory over time.",
+    "Six daily cognitive benchmarks—reflex, digit span, spatial memory, typing, color clash, and speed math—built around your own trajectory over time.",
   icons: {
     icon: "/sharpr-logo.png",
     apple: "/sharpr-logo.png",

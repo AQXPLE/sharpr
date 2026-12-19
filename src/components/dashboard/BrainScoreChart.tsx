@@ -78,7 +78,7 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
             )}
           </div>
           <p className="mt-1 text-xs text-chalk-muted">
-            Composite daily index across your 6 SharpR benchmarks
+            Composite daily index across your 6 Daily Benchmark drills
           </p>
         </div>
 

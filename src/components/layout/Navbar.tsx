@@ -91,16 +91,16 @@ export function Navbar() {
         >
           <img
             src="/sharpr-logo.png"
-            alt="SharpR logo"
+            alt="Daily Benchmark logo"
             width={44}
             height={44}
             className="h-10 w-10 rounded-xl border border-white/10 object-cover sm:h-11 sm:w-11"
           />
           <div className="flex items-baseline leading-none">
-            <span className="font-sans text-xl font-bold tracking-tight text-chalk transition group-hover:text-white sm:text-2xl">
-              SharpR
+            <span className="font-sans text-lg font-bold tracking-tight text-chalk transition group-hover:text-white sm:text-xl">
+              Daily Benchmark
             </span>
-            <span className="font-serif text-2xl text-mint">.</span>
+            <span className="font-serif text-xl text-mint sm:text-2xl">.</span>
           </div>
         </Link>
 

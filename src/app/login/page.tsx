@@ -29,10 +29,10 @@ function LoginContent() {
       <div className="mt-5 overflow-hidden rounded-3xl border border-white/15 bg-onyx-surface shadow-panel">
         <div className="border-b border-white/10 bg-gradient-to-br from-indigo-electric/40 via-onyx-surface to-onyx px-6 py-7">
           <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-mint">
-            SharpR Account
+            Daily Benchmark Account
           </div>
           <h1 className="mt-2 font-sans text-3xl font-bold tracking-tight text-white">
-            {mode === "signup" ? "Create your account" : "Log in to SharpR"}
+            {mode === "signup" ? "Create your account" : "Log in to Daily Benchmark"}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-chalk-muted sm:text-sm">
             {mode === "signup"

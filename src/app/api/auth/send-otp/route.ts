@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       ) {
         return NextResponse.json(
           {
-            error: "No SharpR account found for that email yet.",
+            error: "No Daily Benchmark account found for that email yet.",
             code: "no_account",
           },
           { status: 400 }

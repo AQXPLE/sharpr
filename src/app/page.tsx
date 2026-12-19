@@ -2,10 +2,10 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
-import { motion, useScroll } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Flame } from "lucide-react";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
-import { HeroMonolith } from "@/components/home/HeroMonolith";
+import { HeroBrain } from "@/components/home/HeroBrain";
 import { useSharpR } from "@/context/SharpRContext";
 import { formatRawScore, GAMES } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
@@ -31,16 +31,19 @@ export default function HomePage() {
     target: heroRunwayRef,
     offset: ["start start", "end end"],
   });
+  const scrollCueOpacity = useTransform(heroOpenProgress, [0, 0.72, 0.85], [0.7, 0.7, 0]);
+  const scrollCueScaleX = useTransform(heroOpenProgress, [0, 0.74], [0.06, 1]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
-      {/* PINNED SCROLL-RUNWAY HERO STAGE:
-          Stays pinned on desktop while the monolith opens 0 -> 100%, then releases cleanly into the games grid */}
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6 lg:pt-0">
+      {/* PINNED SCROLL-LOCKED HERO STAGE:
+          Locked at top of desktop viewport across 250vh runway while zooming into the brain
+          and opening the 4 anatomical regions + neuroscience stats before releasing into games */}
       <div
         ref={heroRunwayRef}
-        className="relative lg:h-[185vh]"
+        className="relative lg:h-[250vh]"
       >
-        <section className="grid items-center gap-10 lg:sticky lg:top-[76px] lg:min-h-[calc(100vh-88px)] lg:grid-cols-12 lg:gap-6">
+        <section className="relative grid items-center gap-10 lg:sticky lg:top-[68px] lg:grid-cols-12 lg:gap-6 lg:pt-7 lg:pb-8">
           {/* Left Editorial Typography */}
           <div className="lg:col-span-6">
           <motion.div
@@ -186,13 +189,29 @@ export default function HomePage() {
           </motion.div>
         </div>
 
-        {/* Right Sculpted Editorial Hero Artwork — Larger + Scroll-Pinned Opening Animation */}
-        <HeroMonolith progress={heroOpenProgress} />
+        {/* Right Sculpted 3D Brain — Zoom-In + Exploded Anatomical Regions */}
+        <HeroBrain progress={heroOpenProgress} />
+
+        {/* Subtle desktop scroll-open progress cue */}
+        <motion.div
+          style={{ opacity: scrollCueOpacity }}
+          className="pointer-events-none hidden lg:col-span-12 lg:flex lg:items-center lg:gap-3 lg:pt-2"
+        >
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-chalk-subtle">
+            Scroll to explore the brain
+          </span>
+          <div className="h-[1.5px] w-28 overflow-hidden rounded-full bg-white/10">
+            <motion.div
+              style={{ scaleX: scrollCueScaleX, transformOrigin: "left" }}
+              className="h-full w-full bg-mint"
+            />
+          </div>
+        </motion.div>
         </section>
       </div>
 
       {/* BENTO GRID — ALL 6 DAILY GAMES + TRAJECTORY TILE (7+5, 6+6, 4+4+4) */}
-      <section className="mt-16 sm:mt-20 lg:mt-12">
+      <section className="mt-14 sm:mt-16 lg:mt-8">
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
           <div>
             <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-mint">
