@@ -12,6 +12,8 @@ import {
   SkipForward,
 } from "lucide-react";
 import { GameResultCard } from "@/components/games/GameResultCard";
+import { GameSeoSection } from "@/components/games/GameSeoSection";
+import { DoodleAsterisk } from "@/components/editorial/Doodles";
 import { useSharpR } from "@/context/SharpRContext";
 import { PlayMode } from "@/lib/types";
 import { formatRawScore } from "@/lib/scoring";
@@ -27,37 +29,53 @@ interface MathQuestion {
 }
 
 function generateQuestion(solvedCount: number, prevId: number): MathQuestion {
-  const ops = solvedCount < 4 ? ["+", "-", "×"] : ["+", "-", "×", "÷"];
+  // Tier 3 (16+ solved): introduce two-step order-of-operations problems (~45% of prompts)
+  if (solvedCount >= 16 && Math.random() < 0.45) {
+    const a = 2 + Math.floor(Math.random() * 8);
+    const b = 2 + Math.floor(Math.random() * 8);
+    const c = 2 + Math.floor(Math.random() * 9);
+    if (Math.random() < 0.65) {
+      return {
+        expression: `${c} + ${a} × ${b}`,
+        answer: String(c + a * b),
+        id: prevId + 1,
+      };
+    }
+    const base = a * b + 3 + Math.floor(Math.random() * 14);
+    return {
+      expression: `${base} − ${a} × ${b}`,
+      answer: String(base - a * b),
+      id: prevId + 1,
+    };
+  }
+
+  // Tier 1 (0–7 solved): addition & subtraction only for fast approachable entry
+  // Tier 2 (8–15 solved): add multiplication
+  const ops = solvedCount < 8 ? ["+", "-"] : ["+", "-", "×"];
   const op = ops[Math.floor(Math.random() * ops.length)];
 
   if (op === "+") {
-    const a = 6 + Math.floor(Math.random() * (24 + solvedCount * 2));
-    const b = 4 + Math.floor(Math.random() * (22 + solvedCount * 2));
-    return { expression: `${a} + ${b}`, answer: String(a + b), id: prevId + 1 };
+    const a =
+      5 + Math.floor(Math.random() * (20 + Math.min(solvedCount, 16) * 2));
+    const b =
+      3 + Math.floor(Math.random() * (18 + Math.min(solvedCount, 16) * 2));
+    return {
+      expression: `${a} + ${b}`,
+      answer: String(a + b),
+      id: prevId + 1,
+    };
   }
 
   if (op === "-") {
-    const b = 4 + Math.floor(Math.random() * 26);
-    const diff = 3 + Math.floor(Math.random() * 28);
+    const b = 3 + Math.floor(Math.random() * 22);
+    const diff = 3 + Math.floor(Math.random() * 26);
     const a = b + diff;
     return { expression: `${a} − ${b}`, answer: String(diff), id: prevId + 1 };
   }
 
-  if (op === "×") {
-    const a = 2 + Math.floor(Math.random() * 11);
-    const b = 3 + Math.floor(Math.random() * 11);
-    return { expression: `${a} × ${b}`, answer: String(a * b), id: prevId + 1 };
-  }
-
-  // Clean integer division
-  const divisor = 2 + Math.floor(Math.random() * 10);
-  const quotient = 2 + Math.floor(Math.random() * 11);
-  const dividend = divisor * quotient;
-  return {
-    expression: `${dividend} ÷ ${divisor}`,
-    answer: String(quotient),
-    id: prevId + 1,
-  };
+  const a = 2 + Math.floor(Math.random() * 11);
+  const b = 3 + Math.floor(Math.random() * 11);
+  return { expression: `${a} × ${b}`, answer: String(a * b), id: prevId + 1 };
 }
 
 export default function SpeedMathPage() {
@@ -103,7 +121,6 @@ export default function SpeedMathPage() {
     finishedRef.current = true;
     setPhase("result");
 
-    // Normalize 60s/90s practice pace to 30s equivalent for Brain Score scale
     const scaledScore = Math.round((solvedRef.current * 30) / duration);
     const effectiveMode: PlayMode =
       mode === "official" &&
@@ -184,7 +201,6 @@ export default function SpeedMathPage() {
     setQuestion((q) => generateQuestion(solvedRef.current, q.id));
   }, [phase]);
 
-  // Desktop keyboard typing without any native <input> (no mobile OS keyboard popup!)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -218,24 +234,24 @@ export default function SpeedMathPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-14 pt-5 sm:px-6 sm:pt-8">
       {/* Top Row */}
-      <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 border-b border-mellow/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between sm:justify-start sm:gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted transition hover:text-mint"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-mid transition hover:text-signal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>All Drills</span>
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-mint">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-signal">
             <Calculator className="h-3.5 w-3.5" />
             <span>Arithmetic Speed</span>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
-          <div className="inline-flex rounded-xl border border-white/15 bg-onyx-surface p-1 text-xs">
+          <div className="inline-flex rounded-full border border-mellow/12 bg-space-elevated p-1 text-xs shadow-sm">
             <button
               type="button"
               disabled={officialDone || phase === "playing"}
@@ -246,12 +262,12 @@ export default function SpeedMathPage() {
                 }
               }}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 officialDone
-                  ? "cursor-not-allowed text-mint/70"
+                  ? "cursor-not-allowed text-signal/70"
                   : mode === "official"
-                    ? "bg-mint text-onyx"
-                    : "text-chalk-muted hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow"
               )}
             >
               {officialDone ? (
@@ -268,17 +284,17 @@ export default function SpeedMathPage() {
               disabled={phase === "playing"}
               onClick={() => setMode("practice")}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 mode === "practice" || officialDone
-                  ? "bg-indigo-electric text-white"
-                  : "text-chalk-muted hover:text-chalk"
+                  ? "bg-signal text-mellow"
+                  : "text-mid hover:text-mellow"
               )}
             >
               Practice
             </button>
           </div>
 
-          <div className="inline-flex rounded-xl border border-white/15 bg-onyx-surface p-1 font-mono text-xs">
+          <div className="inline-flex rounded-full border border-mellow/12 bg-space-elevated p-1 font-mono text-xs shadow-sm">
             {([30, 60, 90] as const).map((d) => (
               <button
                 key={d}
@@ -289,10 +305,10 @@ export default function SpeedMathPage() {
                   if (d !== 30) setMode("practice");
                 }}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 font-bold transition",
+                  "rounded-full px-2.5 py-1.5 font-bold transition",
                   duration === d
-                    ? "bg-white/15 text-mint"
-                    : "text-chalk-muted hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow"
                 )}
               >
                 {d}s
@@ -308,27 +324,27 @@ export default function SpeedMathPage() {
           result={result}
           extraDetail={
             <div className="mx-auto grid max-w-lg grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Total Solved
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-chalk">
+                <div className="mt-1 font-mono text-lg font-bold text-mellow">
                   {solved}
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Avg Pace
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-mint">
+                <div className="mt-1 font-mono text-lg font-bold text-signal">
                   {pace}s / q
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Skipped
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-chalk">
+                <div className="mt-1 font-mono text-lg font-bold text-mellow">
                   {skipped}
                 </div>
               </div>
@@ -342,18 +358,21 @@ export default function SpeedMathPage() {
           }
         />
       ) : phase === "intro" ? (
-        <div className="grid items-center gap-6 rounded-3xl border border-white/15 bg-onyx-surface p-6 sm:p-10 lg:grid-cols-12">
+        <div className="grid items-center gap-6 rounded-[28px] border border-mellow/12 bg-space-elevated p-6 shadow-card sm:p-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <div className="font-mono text-xs text-chalk-muted">
+            <div className="font-mono text-xs font-semibold text-signal">
               {duration}s ARITHMETIC SPRINT · AUTO-ADVANCE
             </div>
-            <h1 className="mt-2 font-sans text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Speed Math
-            </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-chalk-muted">
-              Addition, subtraction, multiplication, and clean division. The
+            <div className="mt-2 flex items-center gap-2.5">
+              <h1 className="font-archivo text-3xl tracking-tight text-mellow sm:text-4xl">
+                Speed Math Test
+              </h1>
+              <DoodleAsterisk color="#FF3B30" className="h-6 w-6 shrink-0" />
+            </div>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-mid">
+              Addition, subtraction, multiplication, and two-step equations. The
               moment your answer matches, it locks in and advances
-              automatically—no Enter key needed.
+              automatically, with no Enter key needed.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-4">
@@ -362,20 +381,20 @@ export default function SpeedMathPage() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => startRun()}
-                className="inline-flex w-full touch-manipulation items-center justify-center gap-2 rounded-xl bg-indigo-electric px-6 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-glow sm:w-auto"
+                className="inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-signal px-7 py-3 text-sm font-semibold text-mellow transition hover:bg-signal-hover sm:w-auto"
               >
                 <span>Start {duration}s Sprint</span>
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
 
-              <div className="flex items-center gap-3 font-mono text-xs text-chalk-muted">
+              <div className="flex items-center gap-3 font-mono text-xs text-mid">
                 {personalBest && (
                   <span>
                     PB {formatRawScore("speed-math", personalBest.rawValue)}
                   </span>
                 )}
                 {officialDone && officialAttempt && (
-                  <span className="text-mint">
+                  <span className="font-semibold text-signal">
                     Today{" "}
                     {formatRawScore("speed-math", officialAttempt.rawValue)}
                   </span>
@@ -384,44 +403,51 @@ export default function SpeedMathPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-onyx p-6 text-center lg:col-span-5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-subtle">
-              Sample Prompt
+          <div className="rounded-2xl border border-mellow/10 bg-space p-6 text-center lg:col-span-5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-mid">
+              Escalating Tiers · +/− → × → Two-Step
             </div>
-            <div className="mt-3 font-mono text-4xl font-bold text-white">
+            <div className="mt-3 font-mono text-4xl font-bold text-mellow">
               14 + 27
             </div>
-            <div className="mt-3 inline-flex items-center gap-2 rounded-lg bg-mint/15 px-3 py-1 font-mono text-sm font-bold text-mint">
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-signal/35 bg-signal-soft px-3.5 py-1 font-mono text-sm font-bold text-signal">
               <span>= 41</span>
               <Check className="h-3.5 w-3.5" />
             </div>
           </div>
         </div>
       ) : (
-        <div className="grid items-center gap-6 rounded-3xl border border-white/15 bg-onyx-surface p-5 sm:p-8 lg:grid-cols-12">
+        <div className="grid items-center gap-6 rounded-[28px] border border-mellow/12 bg-space-elevated p-5 shadow-card sm:p-8 lg:grid-cols-12">
           {/* Left Equation Stage */}
           <div className="flex flex-col justify-between lg:col-span-7">
             <div className="flex items-center justify-between font-mono">
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+                <div className="text-[10px] uppercase tracking-widest text-mid">
                   Time
                 </div>
-                <div className="text-2xl font-bold tabular-nums text-mint sm:text-3xl">
+                <div className="font-archivo text-2xl tabular-nums text-signal sm:text-3xl">
                   {timeLeft}s
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+                <div className="text-[10px] uppercase tracking-widest text-mid">
                   Solved
                 </div>
-                <div className="text-2xl font-bold tabular-nums text-white sm:text-3xl">
+                <div className="font-archivo text-2xl tabular-nums text-mellow sm:text-3xl">
                   {solved}
                 </div>
               </div>
             </div>
 
-            <div className="my-6 rounded-2xl border border-white/10 bg-onyx px-6 py-8 text-center">
-              <div className="select-none font-mono text-5xl font-bold tracking-tight text-white sm:text-6xl">
+            <div className="my-6 rounded-2xl border border-mellow/10 bg-space px-6 py-8 text-center">
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-signal">
+                {solved >= 16
+                  ? "Tier 3 · Two-Step"
+                  : solved >= 8
+                    ? "Tier 2 · Multiplication"
+                    : "Tier 1 · Add & Subtract"}
+              </div>
+              <div className="select-none font-mono text-4xl font-bold tracking-tight text-mellow sm:text-5xl">
                 {question.expression}
               </div>
 
@@ -430,75 +456,81 @@ export default function SpeedMathPage() {
                 aria-readonly="true"
                 aria-label="Current answer"
                 className={cn(
-                  "mx-auto mt-6 flex h-16 max-w-[200px] items-center justify-center rounded-xl border font-mono text-3xl font-bold tracking-widest transition-colors",
+                  "mx-auto mt-6 flex h-16 max-w-[200px] items-center justify-center rounded-2xl border font-mono text-3xl font-bold tracking-widest transition-colors",
                   justSolved
-                    ? "border-mint bg-mint/20 text-mint"
-                    : "border-white/15 bg-onyx-surface text-white"
+                    ? "border-signal bg-signal-soft text-signal"
+                    : "border-mellow/15 bg-space-elevated text-mellow"
                 )}
               >
-                {entry || <span className="text-chalk-subtle">?</span>}
+                {entry || <span className="text-mid/50">?</span>}
               </div>
             </div>
 
-            <p className="hidden font-mono text-[11px] text-chalk-subtle lg:block">
+            <p className="hidden font-mono text-[11px] text-mid lg:block">
               Type digits directly on keyboard · Space to skip
             </p>
           </div>
 
-          {/* Right Ergonomic 3x4 Thumb Keypad (no native mobile keyboard popup) */}
-          <div className="mx-auto grid w-full max-w-[290px] grid-cols-3 gap-2.5 lg:col-span-5">
+          {/* Right Chunky Embossed Dark Keypad */}
+          <div className="mx-auto grid w-full max-w-[300px] grid-cols-3 gap-2.5 lg:col-span-5">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-              <button
+              <motion.button
                 key={d}
                 type="button"
+                whileTap={{ y: 2, scale: 0.96 }}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   appendDigit(d);
                 }}
-                className="flex h-14 touch-manipulation select-none items-center justify-center rounded-xl border border-white/12 bg-onyx font-mono text-xl font-bold text-chalk transition hover:border-mint/50 hover:text-mint active:scale-95 active:bg-white/10"
+                className="chunky-icon flex h-14 touch-manipulation select-none items-center justify-center rounded-2xl border border-mellow/12 font-mono text-xl font-bold text-mellow transition hover:border-signal/60 hover:text-signal"
               >
                 {d}
-              </button>
+              </motion.button>
             ))}
 
-            <button
+            <motion.button
               type="button"
               aria-label="Backspace"
+              whileTap={{ y: 2, scale: 0.96 }}
               onPointerDown={(e) => {
                 e.preventDefault();
                 backspace();
               }}
-              className="flex h-14 touch-manipulation select-none items-center justify-center rounded-xl border border-white/12 bg-onyx text-chalk-muted transition hover:border-white/35 hover:text-chalk active:scale-95"
+              className="flex h-14 touch-manipulation select-none items-center justify-center rounded-2xl border border-mellow/10 bg-space text-mid transition hover:border-mellow/30 hover:text-mellow"
             >
               <Delete className="h-5 w-5" />
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ y: 2, scale: 0.96 }}
               onPointerDown={(e) => {
                 e.preventDefault();
                 appendDigit("0");
               }}
-              className="flex h-14 touch-manipulation select-none items-center justify-center rounded-xl border border-white/12 bg-onyx font-mono text-xl font-bold text-chalk transition hover:border-mint/50 hover:text-mint active:scale-95 active:bg-white/10"
+              className="chunky-icon flex h-14 touch-manipulation select-none items-center justify-center rounded-2xl border border-mellow/12 font-mono text-xl font-bold text-mellow transition hover:border-signal/60 hover:text-signal"
             >
               0
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               aria-label="Skip question"
+              whileTap={{ y: 2, scale: 0.96 }}
               onPointerDown={(e) => {
                 e.preventDefault();
                 skipQuestion();
               }}
-              className="flex h-14 touch-manipulation select-none items-center justify-center gap-1 rounded-xl border border-white/12 bg-onyx text-xs font-semibold text-chalk-muted transition hover:border-white/35 hover:text-chalk active:scale-95"
+              className="flex h-14 touch-manipulation select-none items-center justify-center gap-1 rounded-2xl border border-mellow/10 bg-space text-xs font-semibold text-mid transition hover:border-signal/50 hover:text-signal"
             >
               <SkipForward className="h-4 w-4" />
               <span>Skip</span>
-            </button>
+            </motion.button>
           </div>
         </div>
       )}
+
+      <GameSeoSection gameId="speed-math" />
     </div>
   );
 }

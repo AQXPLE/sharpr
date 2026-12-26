@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Delete, Hash } from "lucide-react";
 import { GameResultCard } from "@/components/games/GameResultCard";
+import { GameSeoSection } from "@/components/games/GameSeoSection";
+import { HandUnderline } from "@/components/editorial/Doodles";
 import { useSharpR } from "@/context/SharpRContext";
 import { PlayMode } from "@/lib/types";
 import { formatRawScore } from "@/lib/scoring";
@@ -77,7 +79,11 @@ export default function NumberMemoryPage() {
     (nextRound: number) => {
       clearTimers();
       const digits = generateRandomDigits(nextRound);
-      const duration = Math.min(2400, 1000 + Math.max(0, nextRound - 3) * 140);
+      // Rounds 1-9 stay approachable (1.0s); at 10+ digits, flash tightens gradually toward 0.8s
+      const duration =
+        nextRound < 10
+          ? 1000
+          : Math.max(800, 1000 - Math.floor((nextRound - 8) / 2) * 50);
 
       setRound(nextRound);
       setTargetNumber(digits);
@@ -150,7 +156,6 @@ export default function NumberMemoryPage() {
   // so mobile OS soft keyboards NEVER pop up when tapping on-screen buttons!
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      // Ignore if typing in a modal input
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
 
@@ -188,29 +193,29 @@ export default function NumberMemoryPage() {
     phase === "memorize" || phase === "recall" || phase === "round_clear";
 
   const digitComparisonDetail = (
-    <div className="mx-auto max-w-lg rounded-2xl border border-white/10 bg-onyx p-4 text-center">
-      <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-chalk-subtle">
+    <div className="mx-auto max-w-lg rounded-2xl border border-mellow/10 bg-space p-4 text-center">
+      <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-mid">
         Round {round} Sequence Check ({round}{" "}
         {round === 1 ? "digit" : "digits"})
       </div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-onyx-surface p-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+        <div className="rounded-xl border border-mellow/10 bg-space-elevated p-3">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
             Target
           </div>
           <div className="mt-1.5 flex flex-wrap justify-center gap-1 font-mono text-lg font-bold tracking-wider">
             {targetNumber.split("").map((ch, i) => (
               <span
                 key={i}
-                className="rounded bg-mint/15 px-1.5 py-0.5 text-mint"
+                className="rounded bg-mellow/12 px-1.5 py-0.5 text-mellow"
               >
                 {ch}
               </span>
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-white/10 bg-onyx-surface p-3">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+        <div className="rounded-xl border border-mellow/10 bg-space-elevated p-3">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
             Your Entry
           </div>
           <div className="mt-1.5 flex flex-wrap justify-center gap-1 font-mono text-lg font-bold tracking-wider">
@@ -223,7 +228,7 @@ export default function NumberMemoryPage() {
                     "rounded px-1.5 py-0.5",
                     matches
                       ? "bg-mint/15 text-mint"
-                      : "bg-signal-crimson/20 text-signal-crimson line-through"
+                      : "bg-signal/20 text-signal line-through"
                   )}
                 >
                   {ch}
@@ -242,12 +247,12 @@ export default function NumberMemoryPage() {
       <div className="mb-4 flex items-center justify-between lg:hidden">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted hover:text-mint"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-mid hover:text-signal"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back</span>
         </Link>
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-mint">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-signal">
           <Hash className="h-3.5 w-3.5" />
           <span>Number Memory</span>
         </div>
@@ -255,32 +260,39 @@ export default function NumberMemoryPage() {
 
       {/* 2-Column Split on Desktop; Terminal-First on Mobile */}
       <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
-        {/* Briefing Sidebar (order-2 on mobile so players jump straight in, order-1 on desktop) */}
+        {/* Briefing Sidebar */}
         <aside className="order-2 space-y-5 lg:order-1 lg:col-span-4 lg:space-y-6">
           <Link
             href="/"
-            className="hidden items-center gap-1.5 text-xs font-medium text-chalk-muted transition hover:text-mint lg:inline-flex"
+            className="hidden items-center gap-1.5 text-xs font-semibold text-mid transition hover:text-signal lg:inline-flex"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Index</span>
           </Link>
 
-          <div className="hidden lg:block">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-mint">
+          <div>
+            <div className="hidden items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-signal lg:inline-flex">
               <Hash className="h-3.5 w-3.5" />
               <span>Working Memory</span>
             </div>
 
-            <h1 className="mt-3 font-sans text-3xl font-bold leading-tight tracking-tight text-white">
-              Hold the sequence{" "}
-              <span className="font-normal text-chalk-muted">
-                for one second, then type it back.
+            <h1 className="mt-1 font-archivo text-2xl leading-tight tracking-tight text-mellow lg:mt-3 lg:text-3xl">
+              <span className="relative inline-block">
+                Number Memory
+                <HandUnderline
+                  color="#FF3B30"
+                  className="absolute -bottom-1.5 left-0 h-3 w-full"
+                />
+              </span>{" "}
+              Test{" "}
+              <span className="block font-sans text-sm font-normal text-mid lg:mt-2 lg:text-base">
+                Hold the sequence for one second, then type it back.
               </span>
             </h1>
           </div>
 
           {/* Stacked Mode Selector */}
-          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-onyx-surface p-2.5 lg:block lg:space-y-2 lg:p-3">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-mellow/12 bg-space-elevated p-2.5 shadow-sm lg:block lg:space-y-2 lg:p-3">
             <button
               type="button"
               disabled={officialDone || isPlaying}
@@ -288,10 +300,10 @@ export default function NumberMemoryPage() {
               className={cn(
                 "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition",
                 officialDone
-                  ? "cursor-not-allowed bg-mint/10 text-mint"
+                  ? "cursor-not-allowed bg-signal-soft text-signal"
                   : mode === "official"
-                    ? "bg-mint text-onyx"
-                    : "text-chalk-muted hover:bg-white/[0.04] hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:bg-space hover:text-mellow"
               )}
             >
               <span>Official Daily</span>
@@ -307,8 +319,8 @@ export default function NumberMemoryPage() {
               className={cn(
                 "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition",
                 mode === "practice" || officialDone
-                  ? "bg-indigo-electric text-white"
-                  : "text-chalk-muted hover:bg-white/[0.04] hover:text-chalk"
+                  ? "bg-signal text-mellow"
+                  : "text-mid hover:bg-space hover:text-mellow"
               )}
             >
               <span>Free Practice</span>
@@ -317,31 +329,31 @@ export default function NumberMemoryPage() {
           </div>
 
           {/* Telemetry Readout */}
-          <div className="divide-y divide-white/10 border-y border-white/10 text-xs">
+          <div className="divide-y divide-mellow/10 border-y border-mellow/10 text-xs">
             <div className="flex items-center justify-between py-3">
-              <span className="text-chalk-muted">Personal Best</span>
-              <span className="font-mono font-bold text-chalk">
+              <span className="text-mid">Personal Best</span>
+              <span className="font-mono font-bold text-mellow">
                 {personalBest
                   ? formatRawScore("number-memory", personalBest.rawValue)
-                  : "—"}
+                  : "--"}
               </span>
             </div>
             <div className="flex items-center justify-between py-3">
-              <span className="text-chalk-muted">Today&apos;s Official</span>
-              <span className="font-mono font-bold text-mint">
+              <span className="text-mid">Today&apos;s Official</span>
+              <span className="font-mono font-bold text-signal">
                 {officialDone && officialAttempt
                   ? formatRawScore("number-memory", officialAttempt.rawValue)
                   : "Not played"}
               </span>
             </div>
             <div className="flex items-center justify-between py-3">
-              <span className="text-chalk-muted">Progression</span>
-              <span className="font-mono text-chalk-subtle">+1 digit / round</span>
+              <span className="text-mid">Progression</span>
+              <span className="font-mono text-mid">+1 digit / round</span>
             </div>
           </div>
         </aside>
 
-        {/* Focus Terminal (order-1 on mobile so it's immediately above the fold!) */}
+        {/* Focus Terminal */}
         <div className="order-1 lg:order-2 lg:col-span-8">
           <AnimatePresence mode="wait">
             {phase === "result" && result ? (
@@ -366,33 +378,40 @@ export default function NumberMemoryPage() {
                 transition={{ duration: 0.14 }}
               >
                 {phase === "intro" && (
-                  <div className="flex min-h-[360px] flex-col justify-between rounded-3xl border border-white/15 bg-onyx-surface p-6 sm:min-h-[420px] sm:p-10">
-                    <div className="flex items-center justify-between font-mono text-[11px] text-chalk-subtle">
+                  <div className="flex min-h-[360px] flex-col justify-between rounded-[28px] border border-mellow/12 bg-space-elevated p-6 shadow-card sm:min-h-[420px] sm:p-10">
+                    <div className="flex items-center justify-between font-mono text-[11px] text-mid">
                       <span>ROUND 01 · 1 DIGIT</span>
-                      <span className="text-mint">1.0s FLASH</span>
+                      <span className="font-bold text-signal">1.0s FLASH</span>
                     </div>
 
                     <div className="my-8 flex flex-col items-center sm:my-10">
                       <div className="flex items-center gap-2">
-                        {PREVIEW_SAMPLES[sampleIdx].split("").map((digit, i) => (
-                          <motion.span
-                            key={`${sampleIdx}-${i}`}
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: i * 0.04 }}
-                            className="flex h-14 w-11 items-center justify-center rounded-xl border border-white/15 bg-onyx font-mono text-2xl font-bold text-chalk sm:h-20 sm:w-14 sm:text-4xl"
-                          >
-                            {digit}
-                          </motion.span>
-                        ))}
+                        {PREVIEW_SAMPLES[sampleIdx]
+                          .split("")
+                          .map((digit, i) => (
+                            <motion.span
+                              key={`${sampleIdx}-${i}`}
+                              initial={{ opacity: 0, y: 5 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: i * 0.04 }}
+                              className={cn(
+                                "chunky-icon flex h-14 w-11 items-center justify-center rounded-2xl border font-mono text-2xl font-bold sm:h-20 sm:w-14 sm:text-4xl",
+                                i === PREVIEW_SAMPLES[sampleIdx].length - 1
+                                  ? "border-signal/60 text-signal"
+                                  : "border-mellow/12 text-mellow"
+                              )}
+                            >
+                              {digit}
+                            </motion.span>
+                          ))}
                       </div>
-                      <span className="mt-4 text-center font-mono text-[11px] text-chalk-subtle">
+                      <span className="mt-4 text-center font-mono text-[11px] text-mid">
                         Numbers grow by one digit after every correct recall
                       </span>
                     </div>
 
-                    <div className="flex flex-col items-stretch justify-between gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
-                      <span className="text-xs text-chalk-muted">
+                    <div className="flex flex-col items-stretch justify-between gap-3 border-t border-mellow/10 pt-5 sm:flex-row sm:items-center">
+                      <span className="text-xs text-mid">
                         Type on your keyboard or tap the built-in pad.
                       </span>
                       <motion.button
@@ -400,7 +419,7 @@ export default function NumberMemoryPage() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => startGame()}
-                        className="inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl bg-indigo-electric px-6 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-glow"
+                        className="inline-flex min-h-[46px] touch-manipulation items-center justify-center gap-2 rounded-full bg-signal px-7 py-3 text-sm font-semibold text-mellow transition hover:bg-signal-hover"
                       >
                         <span>Begin Round 1</span>
                         <ArrowRight className="h-4 w-4" />
@@ -410,8 +429,8 @@ export default function NumberMemoryPage() {
                 )}
 
                 {phase === "memorize" && (
-                  <div className="flex min-h-[360px] select-none flex-col items-center justify-between rounded-3xl border border-white/15 bg-onyx-surface p-6 text-center sm:min-h-[420px] sm:p-8">
-                    <div className="font-mono text-xs uppercase tracking-[0.18em] text-mint">
+                  <div className="flex min-h-[360px] select-none flex-col items-center justify-between rounded-[28px] border border-mellow/12 bg-space p-6 text-center shadow-card sm:min-h-[420px] sm:p-8">
+                    <div className="font-mono text-xs uppercase tracking-[0.18em] text-signal">
                       Round {round} · {round}{" "}
                       {round === 1 ? "Digit" : "Digits"}
                     </div>
@@ -420,17 +439,21 @@ export default function NumberMemoryPage() {
                       key={targetNumber}
                       initial={{ scale: 0.88, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                      className="pointer-events-none my-8 select-none break-all font-mono text-5xl font-bold tracking-[0.16em] text-white sm:text-7xl"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 24,
+                      }}
+                      className="pointer-events-none my-8 select-none break-all font-mono text-5xl font-bold tracking-[0.16em] text-mellow sm:text-7xl"
                     >
                       {targetNumber}
                     </motion.div>
 
                     <div className="w-full max-w-md">
-                      <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-subtle">
+                      <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-mid">
                         Memorize sequence
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-mellow/12">
                         <motion.div
                           key={`bar-${round}-${targetNumber}`}
                           initial={{ width: "100%" }}
@@ -439,7 +462,7 @@ export default function NumberMemoryPage() {
                             duration: flashDurationMs / 1000,
                             ease: "linear",
                           }}
-                          className="h-full rounded-full bg-mint"
+                          className="h-full rounded-full bg-signal"
                         />
                       </div>
                     </div>
@@ -447,83 +470,87 @@ export default function NumberMemoryPage() {
                 )}
 
                 {phase === "recall" && (
-                  <div className="flex min-h-[380px] flex-col items-center justify-center rounded-3xl border border-white/15 bg-onyx-surface p-5 text-center sm:min-h-[420px] sm:p-8">
-                    <div className="font-mono text-xs uppercase tracking-[0.18em] text-mint">
+                  <div className="flex min-h-[380px] flex-col items-center justify-center rounded-[28px] border border-mellow/12 bg-space-elevated p-5 text-center shadow-card sm:min-h-[420px] sm:p-8">
+                    <div className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-signal">
                       Round {round} · Recall {round}{" "}
                       {round === 1 ? "digit" : "digits"}
                     </div>
 
-                    {/* Visual display box (NOT a native <input>, so mobile soft keyboard never pops up; desktop keyboard types directly via window keydown!) */}
+                    {/* Visual display box (NOT a native <input>, so mobile soft keyboard never pops up) */}
                     <div
                       role="textbox"
                       aria-readonly="true"
                       aria-label="Entered digits"
-                      className="mt-5 flex min-h-[68px] w-full max-w-md items-center justify-center rounded-2xl border border-white/20 bg-onyx px-4 py-3 font-mono text-3xl font-bold tracking-[0.22em] text-white sm:min-h-[76px] sm:text-4xl"
+                      className="mt-5 flex min-h-[68px] w-full max-w-md items-center justify-center rounded-2xl border border-mellow/15 bg-space px-4 py-3 font-mono text-3xl font-bold tracking-[0.22em] text-mellow sm:min-h-[76px] sm:text-4xl"
                     >
                       {userInput ? (
                         <span className="break-all">{userInput}</span>
                       ) : (
-                        <span className="text-lg font-normal tracking-normal text-chalk-subtle sm:text-xl">
+                        <span className="text-lg font-normal tracking-normal text-mid/70 sm:text-xl">
                           Type or tap digits...
                         </span>
                       )}
-                      <span className="ml-1 inline-block h-7 w-[2px] animate-pulse bg-mint" />
+                      <span className="ml-1 inline-block h-7 w-[2px] animate-pulse bg-signal" />
                     </div>
 
-                    {/* Ergonomic 3x4 Mobile-First Tactile Keypad (zero tap delay, zero soft-keyboard popup) */}
-                    <div className="mt-5 grid w-full max-w-[290px] grid-cols-3 gap-2.5">
+                    {/* Chunky Embossed Dark Keypad */}
+                    <div className="mt-5 grid w-full max-w-[300px] grid-cols-3 gap-2.5">
                       {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-                        <button
+                        <motion.button
                           key={d}
                           type="button"
+                          whileTap={{ y: 2, scale: 0.96 }}
                           onPointerDown={(e) => {
                             e.preventDefault();
                             appendKeypadDigit(d);
                           }}
-                          className="flex h-14 touch-manipulation select-none items-center justify-center rounded-xl border border-white/12 bg-onyx font-mono text-xl font-bold text-chalk transition hover:border-mint/50 hover:text-mint active:scale-95 active:bg-white/10"
+                          className="chunky-icon flex h-14 touch-manipulation select-none items-center justify-center rounded-2xl border border-mellow/12 font-mono text-xl font-bold text-mellow transition hover:border-signal/60 hover:text-signal"
                         >
                           {d}
-                        </button>
+                        </motion.button>
                       ))}
 
-                      <button
+                      <motion.button
                         type="button"
                         aria-label="Backspace"
+                        whileTap={{ y: 2, scale: 0.96 }}
                         onPointerDown={(e) => {
                           e.preventDefault();
                           backspaceKeypad();
                         }}
-                        className="flex h-14 touch-manipulation select-none items-center justify-center rounded-xl border border-white/12 bg-onyx text-chalk-muted transition hover:border-white/35 hover:text-chalk active:scale-95"
+                        className="flex h-14 touch-manipulation select-none items-center justify-center rounded-2xl border border-mellow/10 bg-space text-mid transition hover:border-mellow/30 hover:text-mellow"
                       >
                         <Delete className="h-5 w-5" />
-                      </button>
+                      </motion.button>
 
-                      <button
+                      <motion.button
                         type="button"
+                        whileTap={{ y: 2, scale: 0.96 }}
                         onPointerDown={(e) => {
                           e.preventDefault();
                           appendKeypadDigit("0");
                         }}
-                        className="flex h-14 touch-manipulation select-none items-center justify-center rounded-xl border border-white/12 bg-onyx font-mono text-xl font-bold text-chalk transition hover:border-mint/50 hover:text-mint active:scale-95 active:bg-white/10"
+                        className="chunky-icon flex h-14 touch-manipulation select-none items-center justify-center rounded-2xl border border-mellow/12 font-mono text-xl font-bold text-mellow transition hover:border-signal/60 hover:text-signal"
                       >
                         0
-                      </button>
+                      </motion.button>
 
-                      <button
+                      <motion.button
                         type="button"
                         disabled={userInput.length === 0}
+                        whileTap={{ y: 2, scale: 0.96 }}
                         onPointerDown={(e) => {
                           e.preventDefault();
                           handleSubmitGuess();
                         }}
-                        className="flex h-14 touch-manipulation select-none items-center justify-center gap-1 rounded-xl bg-mint font-sans text-xs font-bold uppercase tracking-wider text-onyx transition hover:bg-mint-bright active:scale-95 disabled:opacity-35"
+                        className="flex h-14 touch-manipulation select-none items-center justify-center gap-1 rounded-2xl bg-signal font-sans text-xs font-bold uppercase tracking-wider text-mellow transition hover:bg-signal-hover disabled:opacity-35"
                       >
                         <span>Go</span>
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
 
-                    <p className="mt-4 hidden font-mono text-[11px] text-chalk-subtle sm:block">
+                    <p className="mt-4 hidden font-mono text-[11px] text-mid sm:block">
                       Tip: Type numbers directly on your keyboard &amp; press
                       Enter
                     </p>
@@ -534,15 +561,15 @@ export default function NumberMemoryPage() {
                   <motion.div
                     initial={{ scale: 0.95, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="flex min-h-[360px] flex-col items-center justify-center rounded-3xl bg-mint p-8 text-center text-onyx sm:min-h-[420px]"
+                    className="flex min-h-[360px] flex-col items-center justify-center rounded-[28px] bg-signal p-8 text-center text-mellow shadow-card sm:min-h-[420px]"
                   >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-onyx text-mint">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-mellow text-signal">
                       <Check className="h-7 w-7 stroke-[2.5]" />
                     </div>
-                    <div className="mt-4 font-sans text-3xl font-bold tracking-tight">
+                    <div className="mt-4 font-archivo text-3xl tracking-tight">
                       {round} {round === 1 ? "digit" : "digits"} locked
                     </div>
-                    <p className="mt-1.5 font-mono text-xs text-onyx/75">
+                    <p className="mt-1.5 font-mono text-xs text-mellow/80">
                       Preparing {round + 1} digits...
                     </p>
                   </motion.div>
@@ -552,6 +579,8 @@ export default function NumberMemoryPage() {
           </AnimatePresence>
         </div>
       </div>
+
+      <GameSeoSection gameId="number-memory" />
     </div>
   );
 }

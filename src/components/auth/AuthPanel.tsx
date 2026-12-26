@@ -6,11 +6,15 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Loader2, LogOut, Mail } from "lucide-react";
 import { useSharpR } from "@/context/SharpRContext";
+import { GoogleIdTokenButton } from "@/components/auth/GoogleIdTokenButton";
 import {
   getSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+
+const GOOGLE_CLIENT_ID =
+  process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
 
 export type AuthMode = "login" | "signup";
 
@@ -54,7 +58,9 @@ export function AuthPanel({
   const [email, setEmail] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [loadingGoogle, setLoadingGoogle] = useState(false);
+  const [gsiUnavailable, setGsiUnavailable] = useState(false);
   const [loadingEmail, setLoadingEmail] = useState(false);
+  const useGoogleIdToken = Boolean(GOOGLE_CLIENT_ID) && !gsiUnavailable;
   const [resendCooldown, setResendCooldown] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [suggestSignup, setSuggestSignup] = useState(false);
@@ -133,12 +139,14 @@ export function AuthPanel({
       if (!res.ok) {
         if (payload.code === "no_account") {
           setErrorMsg(
-            payload.error || "No Daily Benchmark account found for that email yet."
+            payload.error ||
+              "No Daily Benchmark account found for that email yet."
           );
           setSuggestSignup(true);
         } else {
           setErrorMsg(
-            payload.error || "Could not send verification code. Please try again."
+            payload.error ||
+              "Could not send verification code. Please try again."
           );
         }
       } else {
@@ -187,7 +195,9 @@ export function AuthPanel({
       };
 
       if (!res.ok) {
-        setErrorMsg(payload.error || "Invalid or expired code. Please try again.");
+        setErrorMsg(
+          payload.error || "Invalid or expired code. Please try again."
+        );
       } else {
         // Hydrate client session from the newly set server auth cookies
         const supabase = getSupabaseBrowserClient();
@@ -208,7 +218,7 @@ export function AuthPanel({
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 font-mono text-xs text-chalk-muted">
+      <div className="rounded-2xl border border-mellow/12 bg-space p-4 font-mono text-xs text-mid">
         Supabase environment variables aren&apos;t set in this environment.
         Local storage remains active.
       </div>
@@ -218,15 +228,15 @@ export function AuthPanel({
   if (cloudUser) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint/10 p-4">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mint text-onyx">
+        <div className="flex items-center gap-3 rounded-2xl border border-signal/35 bg-signal-soft p-4">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-signal text-mellow">
             <Check className="h-4 w-4 stroke-[2.5]" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate font-mono text-xs font-semibold text-chalk">
+            <div className="truncate font-mono text-xs font-semibold text-mellow">
               {cloudUser.email}
             </div>
-            <div className="text-[11px] text-mint">
+            <div className="text-[11px] font-medium text-signal">
               {cloudSyncStatus === "syncing"
                 ? "Syncing latest runs..."
                 : cloudSyncStatus === "error"
@@ -240,7 +250,7 @@ export function AuthPanel({
           <Link
             href="/account"
             onClick={onSuccess}
-            className="flex items-center justify-center rounded-xl border border-white/20 py-3 text-xs font-semibold text-chalk transition hover:border-mint hover:text-mint"
+            className="flex items-center justify-center rounded-full border border-mellow/20 py-3 text-xs font-semibold text-mellow transition hover:border-signal hover:text-signal"
           >
             Account &amp; Data
           </Link>
@@ -252,7 +262,7 @@ export function AuthPanel({
               router.refresh();
               if (onSuccess) onSuccess();
             }}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 py-3 text-xs font-semibold text-chalk-muted transition hover:border-signal-crimson/50 hover:text-signal-crimson"
+            className="flex items-center justify-center gap-1.5 rounded-full border border-mellow/15 py-3 text-xs font-semibold text-mid transition hover:border-signal hover:text-signal"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign Out</span>
@@ -265,7 +275,7 @@ export function AuthPanel({
   return (
     <div className="space-y-5">
       {/* Log in / Sign up Switcher */}
-      <div className="grid grid-cols-2 rounded-xl border border-white/10 bg-onyx p-1">
+      <div className="grid grid-cols-2 rounded-full border border-mellow/12 bg-space p-1">
         {(
           [
             { id: "login", label: "Log in" },
@@ -279,10 +289,10 @@ export function AuthPanel({
               type="button"
               onClick={() => setMode(tab.id)}
               className={cn(
-                "rounded-lg py-2 text-xs font-semibold transition",
+                "rounded-full py-2 text-xs font-semibold transition",
                 active
-                  ? "bg-indigo-electric text-white shadow-sm"
-                  : "text-chalk-muted hover:text-chalk"
+                  ? "bg-mellow text-space shadow-sm"
+                  : "text-mid hover:text-mellow"
               )}
             >
               {tab.label}
@@ -291,53 +301,73 @@ export function AuthPanel({
         })}
       </div>
 
-      {/* Google OAuth Button (always prompts account selection) */}
-      <motion.button
-        type="button"
-        disabled={loadingGoogle || loadingEmail}
-        whileHover={{ scale: 1.01 }}
-        whileTap={{ scale: 0.99 }}
-        onClick={handleGoogleSignIn}
-        className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/20 bg-white px-5 py-3.5 text-sm font-semibold text-[#111118] transition hover:bg-chalk disabled:opacity-60"
-      >
-        {loadingGoogle ? (
-          <Loader2 className="h-4 w-4 animate-spin text-[#111118]" />
-        ) : (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-4 w-4 shrink-0"
-          >
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-            />
-            <path
-              fill="#34A853"
-              d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-            />
-          </svg>
-        )}
-        <span>
-          {mode === "signup" ? "Sign up with Google" : "Log in with Google"}
-        </span>
-      </motion.button>
+      {/* Google Sign-In: uses Google Identity Services (signInWithIdToken) when NEXT_PUBLIC_GOOGLE_CLIENT_ID is set
+          so Google shows "Daily Benchmark" instead of the raw *.supabase.co redirect host */}
+      {useGoogleIdToken ? (
+        <GoogleIdTokenButton
+          clientId={GOOGLE_CLIENT_ID}
+          mode={mode}
+          disabled={loadingEmail}
+          onAuthStart={() => {
+            setErrorMsg(null);
+            setSuggestSignup(false);
+            setInfoMsg(null);
+          }}
+          onAuthSuccess={() => {
+            router.refresh();
+            onSuccess?.();
+          }}
+          onAuthError={(msg) => setErrorMsg(msg)}
+          onScriptUnavailable={() => setGsiUnavailable(true)}
+        />
+      ) : (
+        <motion.button
+          type="button"
+          disabled={loadingGoogle || loadingEmail}
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          onClick={handleGoogleSignIn}
+          className="flex w-full items-center justify-center gap-3 rounded-full border border-mellow/25 bg-mellow px-5 py-3.5 text-sm font-semibold text-space shadow-sm transition hover:bg-mellow-dim disabled:opacity-60"
+        >
+          {loadingGoogle ? (
+            <Loader2 className="h-4 w-4 animate-spin text-space" />
+          ) : (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-4 w-4 shrink-0"
+            >
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+              />
+              <path
+                fill="#34A853"
+                d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+              />
+            </svg>
+          )}
+          <span>
+            {mode === "signup" ? "Sign up with Google" : "Log in with Google"}
+          </span>
+        </motion.button>
+      )}
 
       {/* Divider */}
       <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-white/10" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-subtle">
+        <div className="h-px flex-1 bg-mellow/12" />
+        <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-mid">
           or email code
         </span>
-        <div className="h-px flex-1 bg-white/10" />
+        <div className="h-px flex-1 bg-mellow/12" />
       </div>
 
       {/* Email OTP Flow */}
@@ -346,12 +376,12 @@ export function AuthPanel({
           <div>
             <label
               htmlFor="sharpr-auth-email"
-              className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.18em] text-chalk-muted"
+              className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-mid"
             >
               Email Address
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-chalk-subtle" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-mid" />
               <input
                 id="sharpr-auth-email"
                 type="email"
@@ -360,21 +390,21 @@ export function AuthPanel({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@domain.com"
-                className="w-full rounded-xl border border-white/15 bg-onyx py-3 pl-10 pr-3.5 text-sm text-chalk outline-none transition placeholder:text-chalk-subtle focus:border-mint"
+                className="w-full rounded-2xl border border-mellow/15 bg-space py-3 pl-10 pr-3.5 text-sm text-mellow outline-none transition placeholder:text-mid/60 focus:border-signal"
               />
             </div>
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl border border-signal-crimson/40 bg-signal-crimson/10 px-3.5 py-2.5 text-xs text-signal-crimson">
-              <span>{errorMsg}</span>
+            <div className="rounded-xl border border-signal/40 bg-signal-soft px-3.5 py-2.5 text-xs text-mellow">
+              <span className="text-signal">{errorMsg}</span>
               {suggestSignup && (
                 <button
                   type="button"
                   onClick={() => setMode("signup")}
-                  className="ml-1.5 font-semibold text-mint underline"
+                  className="ml-1.5 font-semibold text-mellow underline hover:text-signal"
                 >
-                  Create an account →
+                  Create an account
                 </button>
               )}
             </div>
@@ -385,7 +415,7 @@ export function AuthPanel({
             disabled={loadingEmail || loadingGoogle}
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.985 }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-5 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-onyx transition hover:bg-mint-bright disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-signal px-5 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-mellow transition hover:bg-signal-hover disabled:opacity-60"
           >
             {loadingEmail ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -407,7 +437,7 @@ export function AuthPanel({
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="sharpr-auth-otp"
-                className="font-mono text-[10px] uppercase tracking-[0.18em] text-chalk-muted"
+                className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-mid"
               >
                 6-Digit Verification Code
               </label>
@@ -418,7 +448,7 @@ export function AuthPanel({
                   setErrorMsg(null);
                   setInfoMsg(null);
                 }}
-                className="text-[11px] font-medium text-mint hover:underline"
+                className="text-[11px] font-semibold text-signal hover:underline"
               >
                 Change email
               </button>
@@ -433,20 +463,22 @@ export function AuthPanel({
               maxLength={8}
               required
               value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) =>
+                setOtpCode(e.target.value.replace(/[^0-9]/g, ""))
+              }
               placeholder="000000"
-              className="w-full rounded-xl border border-white/20 bg-onyx px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-white outline-none transition placeholder:text-chalk-subtle focus:border-mint"
+              className="w-full rounded-2xl border border-mellow/20 bg-space px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-mellow outline-none transition placeholder:text-mid/50 focus:border-signal"
             />
           </div>
 
           {infoMsg && (
-            <div className="rounded-xl border border-mint/35 bg-mint/10 px-3.5 py-2.5 text-xs text-mint">
+            <div className="rounded-xl border border-mellow/15 bg-space px-3.5 py-2.5 text-xs text-mellow/90">
               {infoMsg}
             </div>
           )}
 
           {errorMsg && (
-            <div className="rounded-xl border border-signal-crimson/40 bg-signal-crimson/10 px-3.5 py-2.5 text-xs text-signal-crimson">
+            <div className="rounded-xl border border-signal/40 bg-signal-soft px-3.5 py-2.5 text-xs text-signal">
               {errorMsg}
             </div>
           )}
@@ -456,7 +488,7 @@ export function AuthPanel({
             disabled={loadingEmail || otpCode.length < 6}
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.985 }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-mint px-5 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-onyx transition hover:bg-mint-bright disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-signal px-5 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-mellow transition hover:bg-signal-hover disabled:opacity-50"
           >
             {loadingEmail ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -477,7 +509,7 @@ export function AuthPanel({
               type="button"
               disabled={resendCooldown > 0 || loadingEmail}
               onClick={() => void handleSendOtp()}
-              className="font-mono text-[11px] text-chalk-muted transition hover:text-mint disabled:opacity-50"
+              className="font-mono text-[11px] text-mid transition hover:text-signal disabled:opacity-50"
             >
               {resendCooldown > 0
                 ? `Resend code in ${resendCooldown}s`
@@ -488,14 +520,14 @@ export function AuthPanel({
       )}
 
       {/* Subtle footer toggle */}
-      <div className="border-t border-white/10 pt-3.5 text-center text-xs text-chalk-muted">
+      <div className="border-t border-mellow/10 pt-3.5 text-center text-xs text-mid">
         {mode === "login" ? (
           <>
             New to Daily Benchmark?{" "}
             <button
               type="button"
               onClick={() => setMode("signup")}
-              className="font-semibold text-mint hover:underline"
+              className="font-semibold text-signal hover:underline"
             >
               Create an account
             </button>
@@ -506,7 +538,7 @@ export function AuthPanel({
             <button
               type="button"
               onClick={() => setMode("login")}
-              className="font-semibold text-mint hover:underline"
+              className="font-semibold text-signal hover:underline"
             >
               Log in
             </button>

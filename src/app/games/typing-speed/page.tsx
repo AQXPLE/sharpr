@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { ArrowLeft, Check, Keyboard, RotateCcw } from "lucide-react";
 import { GameResultCard } from "@/components/games/GameResultCard";
+import { GameSeoSection } from "@/components/games/GameSeoSection";
+import { DoodleScribbleLoop } from "@/components/editorial/Doodles";
 import { useSharpR } from "@/context/SharpRContext";
 import { PlayMode } from "@/lib/types";
 import { formatRawScore } from "@/lib/scoring";
@@ -34,16 +36,28 @@ const WORD_BANK = [
 // Deterministic initial word list so SSR and client hydration always match 100%
 const INITIAL_WORDS = WORD_BANK.slice(0, 140);
 
-function buildRandomWords(count: number): string[] {
+function buildRandomWords(count: number, includeAdvanced = false): string[] {
   const out: string[] = [];
   let prev = "";
+  const punctuation = [".", ",", "?"];
   for (let i = 0; i < count; i++) {
     let pick = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
     while (pick === prev) {
       pick = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
     }
-    out.push(pick);
     prev = pick;
+
+    if (includeAdvanced) {
+      const roll = Math.random();
+      if (roll < 0.12) {
+        pick = pick.charAt(0).toUpperCase() + pick.slice(1);
+      } else if (roll < 0.22) {
+        pick =
+          pick + punctuation[Math.floor(Math.random() * punctuation.length)];
+      }
+    }
+
+    out.push(pick);
   }
   return out;
 }
@@ -73,7 +87,6 @@ function computeStats(
         errorChars++;
       }
     }
-    // Count the separating space as a correct keystroke if word wasn't completely empty
     if (item.typed.length > 0) {
       totalChars++;
       correctChars++;
@@ -92,7 +105,8 @@ function computeStats(
   const accuracy =
     totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 100;
   const minutes = Math.max(0.02, elapsedSec / 60);
-  const wpm = totalChars > 0 ? Math.max(0, Math.round(correctChars / 5 / minutes)) : 0;
+  const wpm =
+    totalChars > 0 ? Math.max(0, Math.round(correctChars / 5 / minutes)) : 0;
 
   return { wpm, accuracy, correctChars, errorChars };
 }
@@ -112,7 +126,9 @@ export default function TypingSpeedPage() {
   const [wordIndex, setWordIndex] = useState<number>(0);
   const [currentInput, setCurrentInput] = useState<string>("");
   const [completed, setCompleted] = useState<CompletedWord[]>([]);
-  const [status, setStatus] = useState<"ready" | "running" | "finished">("ready");
+  const [status, setStatus] = useState<"ready" | "running" | "finished">(
+    "ready"
+  );
   const [timeLeft, setTimeLeft] = useState<number>(30);
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [isFocused, setIsFocused] = useState<boolean>(true);
@@ -129,7 +145,6 @@ export default function TypingSpeedPage() {
   const startTimeRef = useRef<number>(0);
   const finishedRef = useRef<boolean>(false);
 
-  // Refs for accurate timer finish snapshot
   const completedRef = useRef<CompletedWord[]>([]);
   const currentInputRef = useRef<string>("");
   const wordIndexRef = useRef<number>(0);
@@ -141,7 +156,6 @@ export default function TypingSpeedPage() {
     : undefined;
   const personalBest = isHydrated ? state.personalBests["typing-speed"] : null;
 
-  // Randomize words cleanly on client mount (no SSR hydration mismatch)
   useEffect(() => {
     const fresh = buildRandomWords(160);
     wordsRef.current = fresh;
@@ -158,7 +172,7 @@ export default function TypingSpeedPage() {
       if (nextDuration) setDuration(nextDuration);
       if (nextMode) setMode(nextMode);
 
-      const fresh = buildRandomWords(dur >= 60 ? 260 : 160);
+      const fresh = buildRandomWords(dur >= 60 ? 260 : 160, dur >= 60);
       finishedRef.current = false;
       wordsRef.current = fresh;
       completedRef.current = [];
@@ -208,7 +222,6 @@ export default function TypingSpeedPage() {
     if (effectiveMode === "official") setMode("practice");
   }, [duration, mode, hasPlayedOfficialToday, recordAttempt]);
 
-  // Accurate countdown timer
   useEffect(() => {
     if (status !== "running") return;
 
@@ -226,21 +239,17 @@ export default function TypingSpeedPage() {
     return () => clearInterval(interval);
   }, [status, duration, finishTest]);
 
-  // Process typed text changes from the single controlled input (works on BOTH desktop & mobile)
   const applyInputUpdate = useCallback(
     (rawValue: string) => {
       if (finishedRef.current) return;
 
-      // Start clock on very first character
       if (status === "ready" && rawValue.length > 0) {
         startTimeRef.current = Date.now();
         setStatus("running");
       }
 
-      // If the user pressed Space, commit the current word and advance cleanly
       if (rawValue.endsWith(" ")) {
         const trimmed = rawValue.trim();
-        // Ignore leading space on an empty word
         if (trimmed.length === 0) {
           currentInputRef.current = "";
           setCurrentInput("");
@@ -262,24 +271,24 @@ export default function TypingSpeedPage() {
         currentInputRef.current = "";
         setCurrentInput("");
 
-        // Extend passage automatically if player is blazing fast
         if (nextIdx >= wordsRef.current.length - 30) {
-          const more = [...wordsRef.current, ...buildRandomWords(80)];
+          const more = [
+            ...wordsRef.current,
+            ...buildRandomWords(80, duration >= 60),
+          ];
           wordsRef.current = more;
           setWords(more);
         }
         return;
       }
 
-      // Cap overly long mistypes on a single word so layout stays clean
       const cleaned = rawValue.replace(/\s+/g, "").slice(0, 24);
       currentInputRef.current = cleaned;
       setCurrentInput(cleaned);
     },
-    [status]
+    [status, duration]
   );
 
-  // Step back into the previous word when pressing Backspace on an empty word
   const stepBackToPreviousWord = useCallback(() => {
     if (finishedRef.current) return;
     if (currentInputRef.current.length > 0) return;
@@ -288,7 +297,6 @@ export default function TypingSpeedPage() {
     const prevIndex = wordIndexRef.current - 1;
     const prevCompleted = completedRef.current[prevIndex];
     if (!prevCompleted) return;
-    // Lock correctly typed words — only allow stepping back to fix a mistake
     if (prevCompleted.typed === prevCompleted.expected) return;
 
     const nextCompleted = completedRef.current.slice(0, prevIndex);
@@ -302,8 +310,6 @@ export default function TypingSpeedPage() {
     setCurrentInput(prevCompleted.typed);
   }, []);
 
-  // Seamless desktop keyboard capture: even if user hasn't clicked the box yet,
-  // typing any letter immediately focuses AND records that very first keystroke!
   useEffect(() => {
     const onGlobalKeyDown = (e: KeyboardEvent) => {
       if (status === "finished") return;
@@ -348,7 +354,6 @@ export default function TypingSpeedPage() {
     );
   }, [completed, words, wordIndex, currentInput, elapsedSec, status]);
 
-  // Smooth word-aligned sliding window (shifts cleanly in chunks of 12 words, NEVER mid-word!)
   const windowStartWord = Math.floor(wordIndex / 12) * 12;
   const visibleWords = words.slice(windowStartWord, windowStartWord + 36);
 
@@ -361,24 +366,24 @@ export default function TypingSpeedPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-14 pt-5 sm:px-6 sm:pt-8">
       {/* Top Bar */}
-      <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 border-b border-mellow/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between sm:justify-start sm:gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted transition hover:text-mint"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-mid transition hover:text-signal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>All Drills</span>
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-mint">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-signal">
             <Keyboard className="h-3.5 w-3.5" />
             <span>Motor Fluency</span>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
-          <div className="inline-flex rounded-xl border border-white/15 bg-onyx-surface p-1 text-xs">
+          <div className="inline-flex rounded-full border border-mellow/12 bg-space-elevated p-1 text-xs shadow-sm">
             <button
               type="button"
               disabled={officialDone || status === "running"}
@@ -386,12 +391,12 @@ export default function TypingSpeedPage() {
                 if (!officialDone) resetRun(30, "official");
               }}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 officialDone
-                  ? "cursor-not-allowed text-mint/70"
+                  ? "cursor-not-allowed text-signal/70"
                   : mode === "official"
-                    ? "bg-mint text-onyx"
-                    : "text-chalk-muted hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow"
               )}
             >
               {officialDone ? (
@@ -408,27 +413,27 @@ export default function TypingSpeedPage() {
               disabled={status === "running"}
               onClick={() => resetRun(duration, "practice")}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 mode === "practice" || officialDone
-                  ? "bg-indigo-electric text-white"
-                  : "text-chalk-muted hover:text-chalk"
+                  ? "bg-signal text-mellow"
+                  : "text-mid hover:text-mellow"
               )}
             >
               Practice
             </button>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-xs text-chalk-muted">
+          <div className="flex items-center gap-3 font-mono text-xs text-mid">
             {personalBest && (
               <span>
                 PB{" "}
-                <strong className="text-chalk">
+                <strong className="text-mellow">
                   {formatRawScore("typing-speed", personalBest.rawValue)}
                 </strong>
               </span>
             )}
             {officialDone && officialAttempt && (
-              <span className="text-mint">
+              <span className="font-semibold text-signal">
                 Today {formatRawScore("typing-speed", officialAttempt.rawValue)}
               </span>
             )}
@@ -439,18 +444,24 @@ export default function TypingSpeedPage() {
       {/* Headline + Multi-Duration Selector */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-sans text-3xl font-bold tracking-tight text-white">
-            Typing Speed
-          </h1>
-          <p className="mt-1 text-xs text-chalk-muted sm:text-sm">
+          <div className="flex items-center gap-3">
+            <h1 className="font-archivo text-3xl tracking-tight text-mellow sm:text-4xl">
+              Typing Speed Test
+            </h1>
+            <DoodleScribbleLoop
+              color="#FF3B30"
+              className="hidden h-7 w-12 sm:block"
+            />
+          </div>
+          <p className="mt-1 text-xs text-mid sm:text-sm">
             {mode === "official" && !officialDone
-              ? "Type the words below—press Space after each word. 30s is today's official benchmark."
-              : "Pick 15s, 30s, 60s, or 120s and start typing—the clock begins on your first keystroke."}
+              ? "Type the words below and press Space after each word. 30s is today's official benchmark."
+              : "Pick 15s, 30s, 60s, or 120s and start typing. 60s/120s include punctuation & capitals."}
           </p>
         </div>
 
         {/* 15s / 30s / 60s / 120s Duration Options */}
-        <div className="inline-flex self-start rounded-xl border border-white/15 bg-onyx-surface p-1 font-mono text-xs sm:self-auto">
+        <div className="inline-flex self-start rounded-full border border-mellow/12 bg-space-elevated p-1 font-mono text-xs shadow-sm sm:self-auto">
           {DURATIONS.map((d) => {
             const active = duration === d;
             return (
@@ -460,10 +471,10 @@ export default function TypingSpeedPage() {
                 disabled={status === "running"}
                 onClick={() => selectDuration(d)}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 font-bold transition",
+                  "rounded-full px-3 py-1.5 font-bold transition",
                   active
-                    ? "bg-mint text-onyx"
-                    : "text-chalk-muted hover:text-chalk disabled:opacity-50"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow disabled:opacity-50"
                 )}
               >
                 {d}s
@@ -479,27 +490,27 @@ export default function TypingSpeedPage() {
           result={result}
           extraDetail={
             <div className="mx-auto grid max-w-lg grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Duration
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-chalk">
+                <div className="mt-1 font-mono text-lg font-bold text-mellow">
                   {finalStats.durationSec}s
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Accuracy
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-mint">
+                <div className="mt-1 font-mono text-lg font-bold text-signal">
                   {finalStats.accuracy}%
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Errors
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-chalk">
+                <div className="mt-1 font-mono text-lg font-bold text-mellow">
                   {finalStats.errorChars}
                 </div>
               </div>
@@ -516,8 +527,8 @@ export default function TypingSpeedPage() {
         <div
           onClick={() => inputRef.current?.focus()}
           className={cn(
-            "relative cursor-text rounded-3xl border bg-onyx-surface p-5 transition-colors sm:p-9",
-            isFocused ? "border-mint/35" : "border-white/15"
+            "relative cursor-text rounded-[28px] border bg-space-elevated p-5 shadow-card transition-colors sm:p-8",
+            isFocused ? "border-signal/55" : "border-mellow/12"
           )}
         >
           {/* Single controlled input for desktop + mobile keyboard typing */}
@@ -543,31 +554,31 @@ export default function TypingSpeedPage() {
           />
 
           {/* Live HUD */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4 font-mono">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 font-mono">
             <div className="flex items-center gap-6">
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+                <div className="text-[10px] uppercase tracking-widest text-mid">
                   Time
                 </div>
-                <div className="text-2xl font-bold tabular-nums text-mint sm:text-3xl">
+                <div className="font-archivo text-2xl tabular-nums text-signal sm:text-3xl">
                   {timeLeft}s
                 </div>
               </div>
 
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+                <div className="text-[10px] uppercase tracking-widest text-mid">
                   WPM
                 </div>
-                <div className="text-2xl font-bold tabular-nums text-white sm:text-3xl">
+                <div className="font-archivo text-2xl tabular-nums text-mellow sm:text-3xl">
                   {liveMetrics.wpm}
                 </div>
               </div>
 
               <div>
-                <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+                <div className="text-[10px] uppercase tracking-widest text-mid">
                   Accuracy
                 </div>
-                <div className="text-2xl font-bold tabular-nums text-chalk-muted sm:text-3xl">
+                <div className="font-archivo text-2xl tabular-nums text-mellow sm:text-3xl">
                   {liveMetrics.accuracy}%
                 </div>
               </div>
@@ -579,15 +590,15 @@ export default function TypingSpeedPage() {
                 e.stopPropagation();
                 resetRun();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3.5 py-2 text-xs font-semibold text-chalk-muted transition hover:border-mint hover:text-mint"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-mellow/15 bg-space px-4 py-1.5 text-xs font-semibold text-mellow transition hover:border-signal hover:text-signal"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Restart</span>
             </button>
           </div>
 
-          {/* Word-by-word Stream (zero off-by-one drift!) */}
-          <div className="flex min-h-[155px] select-none flex-wrap content-start gap-x-3 gap-y-2.5 font-mono text-lg leading-relaxed sm:min-h-[175px] sm:gap-x-3.5 sm:text-2xl">
+          {/* Space Black High-Contrast Typing Stream */}
+          <div className="flex min-h-[165px] select-none flex-wrap content-start gap-x-3 gap-y-2.5 rounded-2xl border border-mellow/10 bg-space p-5 font-mono text-lg leading-relaxed sm:min-h-[185px] sm:gap-x-3.5 sm:p-7 sm:text-2xl">
             {visibleWords.map((word, offset) => {
               const absIdx = windowStartWord + offset;
               const isPast = absIdx < wordIndex;
@@ -608,7 +619,8 @@ export default function TypingSpeedPage() {
                   key={absIdx}
                   className={cn(
                     "inline-flex rounded px-0.5",
-                    pastHasError && "underline decoration-signal-crimson/70 underline-offset-4"
+                    pastHasError &&
+                      "underline decoration-signal/80 underline-offset-4"
                   )}
                 >
                   {word.split("").map((char, cIdx) => {
@@ -620,10 +632,10 @@ export default function TypingSpeedPage() {
                       <span
                         key={cIdx}
                         className={cn(
-                          isCaret && "border-l-2 border-mint text-chalk-subtle",
-                          hasTyped && isMatch && "text-chalk",
-                          hasTyped && !isMatch && "text-signal-crimson",
-                          !hasTyped && !isCaret && "text-chalk-subtle"
+                          isCaret && "border-l-2 border-signal text-mid",
+                          hasTyped && isMatch && "text-mellow",
+                          hasTyped && !isMatch && "text-signal",
+                          !hasTyped && !isCaret && "text-mid/65"
                         )}
                       >
                         {char}
@@ -631,29 +643,24 @@ export default function TypingSpeedPage() {
                     );
                   })}
 
-                  {/* Extra overflow characters typed beyond word length */}
                   {extraChars.split("").map((ch, eIdx) => (
-                    <span
-                      key={`extra-${eIdx}`}
-                      className="text-signal-crimson/85"
-                    >
+                    <span key={`extra-${eIdx}`} className="text-signal/85">
                       {ch}
                     </span>
                   ))}
 
-                  {/* Caret at end of current word waiting for Space */}
                   {isCurrent && typedForWord.length >= word.length && (
-                    <span className="inline-block w-[2px] animate-pulse bg-mint" />
+                    <span className="inline-block w-[2px] animate-pulse bg-signal" />
                   )}
                 </span>
               );
             })}
           </div>
 
-          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-chalk-subtle">
+          <div className="mt-5 flex items-center justify-between pt-2 text-xs text-mid">
             <span>
               {status === "ready"
-                ? "Start typing anywhere (or tap here on mobile) — press Space after each word."
+                ? "Start typing anywhere (or tap here on mobile). Press Space after each word."
                 : "Press Space to advance to the next word."}
             </span>
             <span className="font-mono text-[11px] uppercase">
@@ -663,6 +670,8 @@ export default function TypingSpeedPage() {
           </div>
         </div>
       )}
+
+      <GameSeoSection gameId="typing-speed" />
     </div>
   );
 }

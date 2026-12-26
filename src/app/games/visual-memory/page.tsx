@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Grid3X3, Heart } from "lucide-react";
 import { GameResultCard } from "@/components/games/GameResultCard";
+import { GameSeoSection } from "@/components/games/GameSeoSection";
+import { DoodleTicks } from "@/components/editorial/Doodles";
 import { useSharpR } from "@/context/SharpRContext";
 import { PlayMode } from "@/lib/types";
 import { formatRawScore } from "@/lib/scoring";
@@ -14,6 +16,8 @@ import { cn } from "@/lib/utils";
 type Phase =
   | "intro"
   | "preview"
+  | "preview_pause"
+  | "preview_b"
   | "recall"
   | "level_up"
   | "reveal_fail"
@@ -59,12 +63,15 @@ export default function VisualMemoryPage() {
   const [level, setLevel] = useState<number>(1);
   const [lives, setLives] = useState<number>(3);
   const [targets, setTargets] = useState<Set<number>>(new Set());
+  const [flashGroupA, setFlashGroupA] = useState<Set<number>>(new Set());
+  const [flashGroupB, setFlashGroupB] = useState<Set<number>>(new Set());
+  const [isDualFlash, setIsDualFlash] = useState<boolean>(false);
   const [foundTiles, setFoundTiles] = useState<Set<number>>(new Set());
   const [wrongTiles, setWrongTiles] = useState<Set<number>>(new Set());
   const [result, setResult] = useState<RecordAttemptResult | null>(null);
   const [demoStep, setDemoStep] = useState<number>(0);
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   const officialDone = isHydrated && hasPlayedOfficialToday("visual-memory");
   const officialAttempt = isHydrated
@@ -86,10 +93,10 @@ export default function VisualMemoryPage() {
   }, [phase]);
 
   const clearTimers = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
+    for (const id of timersRef.current) {
+      clearTimeout(id);
     }
+    timersRef.current = [];
   }, []);
 
   useEffect(() => {
@@ -106,12 +113,39 @@ export default function VisualMemoryPage() {
       setTargets(chosen);
       setFoundTiles(new Set());
       setWrongTiles(new Set());
-      setPhase("preview");
 
-      const flashMs = Math.min(1800, 1050 + nextLevel * 45);
-      timerRef.current = setTimeout(() => {
-        setPhase("recall");
-      }, flashMs);
+      // 5x5+ grids split tiles into two brief sequential flashes (Pattern A -> pause -> Pattern B)
+      if (gridSize >= 5) {
+        const arr = Array.from(chosen);
+        const half = Math.ceil(arr.length / 2);
+        setFlashGroupA(new Set(arr.slice(0, half)));
+        setFlashGroupB(new Set(arr.slice(half)));
+        setIsDualFlash(true);
+        setPhase("preview");
+
+        const t1 = setTimeout(() => {
+          setPhase("preview_pause");
+        }, 900);
+        const t2 = setTimeout(() => {
+          setPhase("preview_b");
+        }, 1220);
+        const t3 = setTimeout(() => {
+          setPhase("recall");
+        }, 2120);
+        timersRef.current.push(t1, t2, t3);
+      } else {
+        setFlashGroupA(chosen);
+        setFlashGroupB(new Set());
+        setIsDualFlash(false);
+        setPhase("preview");
+
+        const flashMs = Math.min(1600, 1050 + nextLevel * 45);
+        timersRef.current.push(
+          setTimeout(() => {
+            setPhase("recall");
+          }, flashMs)
+        );
+      }
     },
     [clearTimers]
   );
@@ -152,9 +186,11 @@ export default function VisualMemoryPage() {
 
       if (nextFound.size === targets.size) {
         setPhase("level_up");
-        timerRef.current = setTimeout(() => {
-          setupLevel(level + 1);
-        }, 560);
+        timersRef.current.push(
+          setTimeout(() => {
+            setupLevel(level + 1);
+          }, 560)
+        );
       }
     } else {
       const nextWrong = new Set(wrongTiles);
@@ -167,15 +203,19 @@ export default function VisualMemoryPage() {
       if (remainingLives <= 0) {
         setPhase("reveal_fail");
         const highestCleared = Math.max(0, level - 1);
-        timerRef.current = setTimeout(() => {
-          finishRun(highestCleared);
-        }, 880);
+        timersRef.current.push(
+          setTimeout(() => {
+            finishRun(highestCleared);
+          }, 880)
+        );
       }
     }
   };
 
   const isPlaying =
     phase === "preview" ||
+    phase === "preview_pause" ||
+    phase === "preview_b" ||
     phase === "recall" ||
     phase === "level_up" ||
     phase === "reveal_fail";
@@ -185,39 +225,38 @@ export default function VisualMemoryPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-14 pt-6 sm:px-6 sm:pt-8">
-      {/* LAYOUT 3: Centered Board-First Layout (Header integrated cleanly above square matrix) */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted transition hover:text-mint"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-mid transition hover:text-signal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Index</span>
           </Link>
 
-          <div className="mt-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-mint">
+          <div className="mt-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-signal">
             <Grid3X3 className="h-3.5 w-3.5" />
             <span>Spatial Recall</span>
           </div>
-          <h1 className="mt-1 font-sans text-3xl font-bold tracking-tight text-white">
-            Map the flashing grid
+          <h1 className="mt-1 font-archivo text-3xl tracking-tight text-mellow">
+            Visual Memory Test
           </h1>
         </div>
 
         <div className="flex flex-col items-start gap-2 sm:items-end">
-          <div className="inline-flex rounded-xl border border-white/15 bg-onyx-surface p-1 text-xs">
+          <div className="inline-flex rounded-full border border-mellow/12 bg-space-elevated p-1 text-xs shadow-sm">
             <button
               type="button"
               disabled={officialDone || isPlaying}
               onClick={() => !officialDone && setMode("official")}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 officialDone
-                  ? "cursor-not-allowed text-mint/70"
+                  ? "cursor-not-allowed text-signal/70"
                   : mode === "official"
-                    ? "bg-mint text-onyx"
-                    : "text-chalk-muted hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow"
               )}
             >
               {officialDone ? (
@@ -234,24 +273,25 @@ export default function VisualMemoryPage() {
               disabled={isPlaying}
               onClick={() => setMode("practice")}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 mode === "practice" || officialDone
-                  ? "bg-indigo-electric text-white"
-                  : "text-chalk-muted hover:text-chalk"
+                  ? "bg-signal text-mellow"
+                  : "text-mid hover:text-mellow"
               )}
             >
               Practice
             </button>
           </div>
 
-          <div className="flex items-center gap-3 font-mono text-[11px] text-chalk-muted">
+          <div className="flex items-center gap-2 font-mono text-[11px] text-mid">
+            <DoodleTicks color="#FF3B30" className="h-5 w-6" />
             {personalBest && (
               <span>
                 PB {formatRawScore("visual-memory", personalBest.rawValue)}
               </span>
             )}
             {officialDone && officialAttempt && (
-              <span className="text-mint">
+              <span className="font-semibold text-signal">
                 Today{" "}
                 {formatRawScore("visual-memory", officialAttempt.rawValue)}
               </span>
@@ -274,34 +314,33 @@ export default function VisualMemoryPage() {
             }
           />
         ) : phase === "intro" ? (
-          /* Live Animated 3x3 Preview Board + Compact Flat Launch Bar (no colored hero box) */
           <motion.div
             key="intro"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="rounded-3xl border border-white/12 bg-onyx-surface p-6 sm:p-8"
+            className="rounded-[28px] border border-mellow/12 bg-space-elevated p-6 shadow-card sm:p-8"
           >
             <div className="flex flex-col items-center">
-              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-chalk-subtle">
+              <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-mid">
                 Live 3×3 Preview · Expands up to 7×7
               </div>
 
-              <div className="mt-5 grid aspect-square w-full max-w-[270px] grid-cols-3 gap-2.5 rounded-2xl border border-white/10 bg-onyx p-3.5">
+              <div className="mt-5 grid aspect-square w-full max-w-[270px] grid-cols-3 gap-2.5 rounded-2xl border border-mellow/10 bg-space p-3.5">
                 {Array.from({ length: 9 }, (_, idx) => {
                   const lit = DEMO_PATTERNS[demoStep].has(idx);
                   return (
                     <motion.div
                       key={idx}
                       animate={{
-                        scale: lit ? 1.03 : 1,
+                        scale: lit ? [1, 1.05, 1] : 1,
                       }}
                       transition={{ duration: 0.25 }}
                       className={cn(
-                        "rounded-xl transition-colors duration-300",
+                        "rounded-xl transition-colors duration-200",
                         lit
-                          ? "bg-mint"
-                          : "border border-white/[0.08] bg-onyx-elevated"
+                          ? "bg-mellow shadow-sm"
+                          : "border border-mellow/10 bg-space-subtle"
                       )}
                     />
                   );
@@ -309,12 +348,12 @@ export default function VisualMemoryPage() {
               </div>
             </div>
 
-            <div className="mt-7 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
+            <div className="mt-7 flex flex-col items-start justify-between gap-4 border-t border-mellow/10 pt-5 sm:flex-row sm:items-center">
               <div>
-                <p className="text-sm font-medium text-chalk">
-                  Memorize the mint tiles, then tap them back.
+                <p className="text-sm font-semibold text-mellow">
+                  Memorize the illuminated tiles, then tap them back.
                 </p>
-                <p className="mt-0.5 font-mono text-xs text-chalk-subtle">
+                <p className="mt-0.5 font-mono text-xs text-mid">
                   3 hearts per run ·{" "}
                   {mode === "official" && !officialDone
                     ? "Official daily attempt armed"
@@ -322,13 +361,12 @@ export default function VisualMemoryPage() {
                 </p>
               </div>
 
-              {/* Flat crisp chalk-white button (no glow, no gradient wrapper) */}
               <motion.button
                 type="button"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => startGame()}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-chalk px-6 py-3.5 text-sm font-bold text-onyx transition hover:bg-mint"
+                className="inline-flex min-h-[46px] shrink-0 items-center gap-2 rounded-full bg-signal px-7 py-3 text-sm font-semibold text-mellow transition hover:bg-signal-hover"
               >
                 <span>Start Level 1</span>
                 <ArrowRight className="h-4 w-4" />
@@ -340,15 +378,15 @@ export default function VisualMemoryPage() {
             key="board"
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center rounded-3xl border border-white/15 bg-onyx-surface p-6 sm:p-7"
+            className="flex flex-col items-center rounded-[28px] border border-mellow/12 bg-space-elevated p-6 shadow-card sm:p-7"
           >
             {/* Top HUD */}
             <div className="flex w-full max-w-md items-center justify-between font-mono text-xs">
               <div className="flex items-center gap-2.5">
-                <span className="rounded-lg bg-indigo-electric px-3 py-1 font-bold uppercase tracking-wider text-white">
+                <span className="rounded-full bg-mellow px-3 py-1 font-bold uppercase tracking-wider text-space">
                   LVL {String(level).padStart(2, "0")}
                 </span>
-                <span className="text-chalk-muted">
+                <span className="text-mid">
                   {gridSize}×{gridSize} Grid
                 </span>
               </div>
@@ -366,7 +404,7 @@ export default function VisualMemoryPage() {
                       <Heart
                         className={cn(
                           "h-4 w-4 transition-colors",
-                          active ? "fill-mint text-mint" : "text-white/25"
+                          active ? "fill-signal text-signal" : "text-mellow/20"
                         )}
                       />
                     </motion.div>
@@ -375,32 +413,44 @@ export default function VisualMemoryPage() {
               </div>
             </div>
 
-            <div className="mt-4 font-mono text-xs uppercase tracking-[0.16em] text-chalk-muted">
+            <div className="mt-4 font-mono text-xs uppercase tracking-[0.16em] text-mid">
               {phase === "preview" && (
-                <span className="text-mint">
-                  Observe {targetCount} illuminated tiles...
+                <span className="font-bold text-mellow">
+                  {isDualFlash
+                    ? "Flash 1 of 2 · Memorize pattern A..."
+                    : `Observe ${targetCount} illuminated tiles...`}
+                </span>
+              )}
+              {phase === "preview_pause" && (
+                <span className="text-mid">Get ready for Flash 2...</span>
+              )}
+              {phase === "preview_b" && (
+                <span className="font-bold text-signal">
+                  Flash 2 of 2 · Memorize pattern B...
                 </span>
               )}
               {phase === "recall" && (
                 <span>
-                  Recall pattern · {foundTiles.size} of {targetCount}
+                  {isDualFlash ? "Recall both patterns" : "Recall pattern"} ·{" "}
+                  <strong className="text-mellow">{foundTiles.size}</strong> of{" "}
+                  {targetCount}
                 </span>
               )}
               {phase === "level_up" && (
-                <span className="text-mint">
-                  Level {level} cleared — expanding...
+                <span className="font-bold text-mellow">
+                  Level {level} cleared. Expanding...
                 </span>
               )}
               {phase === "reveal_fail" && (
-                <span className="text-signal-crimson">
-                  Out of hearts — revealing pattern
+                <span className="font-bold text-signal">
+                  Out of hearts. Revealing pattern.
                 </span>
               )}
             </div>
 
-            {/* Dynamic NxN Matrix */}
+            {/* Dynamic NxN Matrix — Dark recessed tiles + Mellow White flash + Signal Red error */}
             <div
-              className="mt-5 grid aspect-square w-full max-w-[min(88vw,336px)] gap-2 rounded-2xl border border-white/10 bg-onyx p-3 sm:gap-2.5 sm:p-3.5"
+              className="mt-5 grid aspect-square w-full max-w-[min(88vw,340px)] gap-2 rounded-2xl border border-mellow/10 bg-space p-3 sm:gap-2.5 sm:p-3.5"
               style={{
                 gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
               }}
@@ -409,8 +459,10 @@ export default function VisualMemoryPage() {
                 const isTarget = targets.has(idx);
                 const isFound = foundTiles.has(idx);
                 const isWrong = wrongTiles.has(idx);
+                const isFlashB = phase === "preview_b" && flashGroupB.has(idx);
                 const showLit =
-                  (phase === "preview" && isTarget) ||
+                  (phase === "preview" && flashGroupA.has(idx)) ||
+                  isFlashB ||
                   isFound ||
                   (phase === "level_up" && isTarget) ||
                   (phase === "reveal_fail" && isTarget);
@@ -425,23 +477,25 @@ export default function VisualMemoryPage() {
                       isWrong
                         ? { x: [-6, 6, -4, 4, 0], scale: 0.94 }
                         : showLit
-                          ? { scale: [0.92, 1.05, 1] }
+                          ? { scale: [1, 1.05, 1] }
                           : { scale: 1 }
                     }
                     whileHover={
                       phase === "recall" && !isFound && !isWrong
-                        ? { scale: 1.04 }
+                        ? { scale: 1.03 }
                         : undefined
                     }
-                    whileTap={phase === "recall" ? { scale: 0.92 } : undefined}
-                    transition={{ duration: 0.18 }}
+                    whileTap={phase === "recall" ? { scale: 0.94 } : undefined}
+                    transition={{ duration: 0.22 }}
                     className={cn(
                       "touch-manipulation select-none rounded-xl transition-colors duration-150",
                       showLit
-                        ? "bg-mint"
+                        ? isFlashB
+                          ? "bg-mellow ring-2 ring-signal"
+                          : "bg-mellow shadow-sm"
                         : isWrong
-                          ? "bg-signal-crimson/85"
-                          : "border border-white/[0.08] bg-onyx-elevated hover:border-indigo-electric/70 hover:bg-indigo-electric/20"
+                          ? "bg-signal"
+                          : "border border-mellow/12 bg-space-subtle hover:border-mellow/35 hover:bg-[#24242A]"
                     )}
                   />
                 );
@@ -450,6 +504,8 @@ export default function VisualMemoryPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <GameSeoSection gameId="visual-memory" />
     </div>
   );
 }

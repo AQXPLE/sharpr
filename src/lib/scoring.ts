@@ -23,7 +23,7 @@ export const GAMES: GameConfig[] = [
     route: "/games/reaction-time",
     tagline: "Raw visuomotor latency",
     description:
-      "Hold on signal crimson. Fire the instant the field snaps to tropical mint—measured to the millisecond.",
+      "Wait for the screen to turn green, then tap as fast as you can. Measured to the millisecond.",
     unit: "milliseconds",
     unitShort: "ms",
     lowerIsBetter: true,
@@ -37,7 +37,7 @@ export const GAMES: GameConfig[] = [
     route: "/games/number-memory",
     tagline: "Working digit span",
     description:
-      "One-second exposure. Reconstruct growing numerical strings from raw working memory before the trace decays.",
+      "A number flashes for one second. Type it back from memory as it grows by one digit each round.",
     unit: "digits",
     unitShort: "digits",
     lowerIsBetter: false,
@@ -51,7 +51,7 @@ export const GAMES: GameConfig[] = [
     route: "/games/visual-memory",
     tagline: "Spatial matrix recall",
     description:
-      "Track brief mint constellations across expanding grids—from 3×3 warmups to dense 7×7 fields.",
+      "Watch which tiles light up, then tap them back. Grids expand from 3x3 up to 7x7.",
     unit: "levels",
     unitShort: "lvl",
     lowerIsBetter: false,
@@ -65,7 +65,7 @@ export const GAMES: GameConfig[] = [
     route: "/games/typing-speed",
     tagline: "Words per minute & accuracy",
     description:
-      "Flow through clean word streams in 15s, 30s, 60s, or 120s bursts with live WPM and accuracy telemetry.",
+      "Type a stream of common words for 15s, 30s, 60s, or 120s and track your live WPM and accuracy.",
     unit: "WPM",
     unitShort: "WPM",
     lowerIsBetter: false,
@@ -79,7 +79,7 @@ export const GAMES: GameConfig[] = [
     route: "/games/color-clash",
     tagline: "Executive attention switching",
     description:
-      "Match the ink color—not the word written—in a rapid-fire 30s or 60s Stroop interference sprint.",
+      "Pick the ink color, not the word written. A fast 30s or 60s test of focus under interference.",
     unit: "matches",
     unitShort: "pts",
     lowerIsBetter: false,
@@ -93,7 +93,7 @@ export const GAMES: GameConfig[] = [
     route: "/games/speed-math",
     tagline: "Rapid mental arithmetic",
     description:
-      "Solve brisk arithmetic chains against a 30s, 60s, or 90s clock with instant auto-advance on exact answers.",
+      "Solve quick arithmetic problems against a 30s, 60s, or 90s clock. Correct answers advance automatically.",
     unit: "solved",
     unitShort: "solved",
     lowerIsBetter: false,

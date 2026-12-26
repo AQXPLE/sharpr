@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { ChartPoint30D } from "@/lib/storage";
+import { DailyBenchmarkMark } from "@/components/editorial/DailyBenchmarkLogo";
 
 interface BrainScoreChartProps {
   data: ChartPoint30D[];
@@ -28,19 +29,19 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   if (pt.score === null) return null;
 
   return (
-    <div className="rounded-2xl border border-mint/30 bg-onyx/95 px-4 py-3 shadow-panel backdrop-blur-md">
-      <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-chalk-muted">
+    <div className="rounded-2xl border border-mellow/15 bg-space px-4 py-3 shadow-card">
+      <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-mid">
         {pt.label}
       </div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className="font-display text-3xl tracking-wide text-mint">
+        <span className="font-archivo text-2xl tracking-tight text-signal">
           {pt.score}
         </span>
-        <span className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-mid">
           BRAIN SCORE
         </span>
       </div>
-      <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[10px] text-chalk-muted">
+      <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-[10px] text-mellow/80">
         {pt.reactionScore !== null && <span>RFX {pt.reactionScore}</span>}
         {pt.numberScore !== null && <span>DIG {pt.numberScore}</span>}
         {pt.visualScore !== null && <span>SPT {pt.visualScore}</span>}
@@ -64,38 +65,42 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
   ].filter((v): v is string => Boolean(v));
 
   return (
-    <div className="rounded-3xl border border-white/12 bg-onyx-surface/90 p-6 shadow-panel backdrop-blur-xl sm:p-7">
+    <div className="rounded-[28px] border border-mellow/10 bg-space-elevated p-6 shadow-card sm:p-7">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="font-sans text-xl font-bold tracking-tight text-white sm:text-2xl">
+            <h2 className="font-archivo text-xl tracking-tight text-mellow sm:text-2xl">
               30-Day Brain Score
             </h2>
             {hasTrend && (
-              <span className="rounded-full bg-mint/15 px-3 py-0.5 font-mono text-[11px] font-bold text-mint">
+              <span className="rounded-full border border-signal/35 bg-signal-soft px-3 py-0.5 font-mono text-[11px] font-bold text-signal">
                 {delta >= 0 ? `+${delta}` : delta} PTS
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-chalk-muted">
+          <p className="mt-1 text-xs text-mid">
             Composite daily index across your 6 Daily Benchmark drills
           </p>
         </div>
 
-        <span className="self-start rounded-full border border-white/12 bg-onyx px-3.5 py-1.5 font-mono text-[11px] font-semibold text-mint sm:self-auto">
+        <span className="self-start rounded-full border border-mellow/12 bg-space px-3.5 py-1.5 font-mono text-[11px] font-semibold text-mellow sm:self-auto">
           Last 30 Days
         </span>
       </div>
 
       <div className="mt-6 h-[270px] w-full">
         {!isHydrated ? (
-          <div className="h-full w-full animate-pulse rounded-2xl bg-white/[0.04]" />
+          <div className="h-full w-full animate-pulse rounded-2xl bg-space" />
         ) : activePoints.length === 0 ? (
-          <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-onyx/60 px-6 text-center">
-            <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-mint">
+          <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-dashed border-mellow/15 bg-space px-6 text-center">
+            <DailyBenchmarkMark
+              variant="monochrome"
+              className="mb-3 h-8 w-8 opacity-35"
+            />
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-signal">
               No Sessions Logged Yet
             </div>
-            <p className="mt-2 max-w-sm text-sm text-chalk-muted">
+            <p className="mt-2 max-w-sm text-sm text-mid">
               Complete your first official drill today to plot Day 1 of your
               30-day Brain Score trajectory.
             </p>
@@ -107,38 +112,41 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
               margin={{ top: 10, right: 18, left: -14, bottom: 4 }}
             >
               <defs>
-                <linearGradient id="sharprLineGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#6331FB" />
-                  <stop offset="65%" stopColor="#88F9C0" />
-                  <stop offset="100%" stopColor="#A8FFD2" />
-                </linearGradient>
-                <linearGradient id="sharprFillGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6331FB" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#01010D" stopOpacity={0.0} />
+                <linearGradient id="dbLineFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#FF3B30" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="#FF3B30" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 5"
                 vertical={false}
-                stroke="rgba(255, 255, 255, 0.08)"
+                stroke="rgba(242, 239, 233, 0.08)"
               />
               <XAxis
                 dataKey="label"
                 ticks={xTicks}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "#9A9AB8", fontSize: 11, fontFamily: "monospace" }}
+                tick={{
+                  fill: "#8A8A8E",
+                  fontSize: 11,
+                  fontFamily: "monospace",
+                }}
               />
               <YAxis
                 domain={["dataMin - 40", "dataMax + 35"]}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "#5E5E80", fontSize: 11, fontFamily: "monospace" }}
+                tick={{
+                  fill: "#8A8A8E",
+                  fontSize: 11,
+                  fontFamily: "monospace",
+                }}
               />
               <Tooltip
                 content={<CustomTooltip />}
                 cursor={{
-                  stroke: "rgba(136, 249, 192, 0.35)",
+                  stroke: "rgba(255, 59, 48, 0.4)",
                   strokeWidth: 1.5,
                   strokeDasharray: "4 4",
                 }}
@@ -147,19 +155,19 @@ export function BrainScoreChart({ data, isHydrated }: BrainScoreChartProps) {
                 type="monotone"
                 dataKey="score"
                 connectNulls
-                stroke="url(#sharprLineGrad)"
-                strokeWidth={3}
-                fill="url(#sharprFillGrad)"
+                stroke="#FF3B30"
+                strokeWidth={2.75}
+                fill="url(#dbLineFill)"
                 dot={{
-                  r: 3,
-                  fill: "#01010D",
-                  stroke: "#88F9C0",
+                  r: 3.5,
+                  fill: "#141416",
+                  stroke: "#FF3B30",
                   strokeWidth: 2,
                 }}
                 activeDot={{
-                  r: 6.5,
-                  fill: "#88F9C0",
-                  stroke: "#01010D",
+                  r: 6,
+                  fill: "#FF3B30",
+                  stroke: "#F2EFE9",
                   strokeWidth: 2,
                 }}
                 animationDuration={300}

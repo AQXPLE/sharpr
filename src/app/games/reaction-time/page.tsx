@@ -5,6 +5,8 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, Zap } from "lucide-react";
 import { GameResultCard } from "@/components/games/GameResultCard";
+import { GameSeoSection } from "@/components/games/GameSeoSection";
+import { DoodleAsterisk } from "@/components/editorial/Doodles";
 import { useSharpR } from "@/context/SharpRContext";
 import { PlayMode } from "@/lib/types";
 import { formatRawScore } from "@/lib/scoring";
@@ -23,11 +25,15 @@ export default function ReactionTimePage() {
   } = useSharpR();
 
   const [mode, setMode] = useState<PlayMode>("official");
+  const [falseStartMode, setFalseStartMode] = useState<boolean>(false);
+  const [decoyFlash, setDecoyFlash] = useState<boolean>(false);
   const [phase, setPhase] = useState<Phase>("intro");
   const [result, setResult] = useState<RecordAttemptResult | null>(null);
 
   const phaseRef = useRef<Phase>("intro");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const decoyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const decoyOffRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rafRef = useRef<number | null>(null);
   const readyTimeRef = useRef<number>(0);
 
@@ -46,10 +52,19 @@ export default function ReactionTimePage() {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    if (decoyTimerRef.current) {
+      clearTimeout(decoyTimerRef.current);
+      decoyTimerRef.current = null;
+    }
+    if (decoyOffRef.current) {
+      clearTimeout(decoyOffRef.current);
+      decoyOffRef.current = null;
+    }
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
+    setDecoyFlash(false);
   }, []);
 
   useEffect(() => {
@@ -59,13 +74,31 @@ export default function ReactionTimePage() {
   const beginTrial = useCallback(
     (overrideMode?: PlayMode) => {
       clearTimers();
+      const activeMode = overrideMode ?? mode;
       if (overrideMode) setMode(overrideMode);
       setResult(null);
       phaseRef.current = "waiting";
       setPhase("waiting");
 
       const randomDelay = 1500 + Math.random() * 2600;
+
+      // Optional Practice-only False Start Mode: occasional decoy near-crimson flash before green
+      const isPracticeRun =
+        activeMode === "practice" || hasPlayedOfficialToday("reaction-time");
+      if (isPracticeRun && falseStartMode && Math.random() < 0.65) {
+        const decoyAt = 650 + Math.random() * Math.max(300, randomDelay - 1150);
+        decoyTimerRef.current = setTimeout(() => {
+          if (phaseRef.current === "waiting") {
+            setDecoyFlash(true);
+            decoyOffRef.current = setTimeout(() => {
+              setDecoyFlash(false);
+            }, 220);
+          }
+        }, decoyAt);
+      }
+
       timerRef.current = setTimeout(() => {
+        setDecoyFlash(false);
         phaseRef.current = "ready";
         readyTimeRef.current = performance.now();
         setPhase("ready");
@@ -76,7 +109,7 @@ export default function ReactionTimePage() {
         });
       }, randomDelay);
     },
-    [clearTimers]
+    [clearTimers, falseStartMode, hasPlayedOfficialToday, mode]
   );
 
   const handleActionTrigger = useCallback(() => {
@@ -126,22 +159,22 @@ export default function ReactionTimePage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-14 pt-5 sm:px-6 sm:pt-8">
-      {/* Compact Utility Strip — responsive stacking on mobile */}
-      <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Compact Utility Strip */}
+      <div className="mb-6 flex flex-col gap-3 border-b border-mellow/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between sm:justify-start sm:gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted transition hover:text-mint"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-mid transition hover:text-signal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>All Drills</span>
           </Link>
 
-          <div className="flex items-center gap-3 font-mono text-xs text-chalk-muted sm:hidden">
+          <div className="flex items-center gap-3 font-mono text-xs text-mid sm:hidden">
             {personalBest && (
               <span>
                 PB{" "}
-                <strong className="text-chalk">
+                <strong className="text-mellow">
                   {formatRawScore("reaction-time", personalBest.rawValue)}
                 </strong>
               </span>
@@ -150,18 +183,18 @@ export default function ReactionTimePage() {
         </div>
 
         {/* Inline Mode Switch */}
-        <div className="grid grid-cols-2 rounded-xl border border-white/15 bg-onyx-surface p-1 text-xs sm:inline-flex">
+        <div className="grid grid-cols-2 rounded-full border border-mellow/12 bg-space-elevated p-1 text-xs shadow-sm sm:inline-flex">
           <button
             type="button"
             disabled={officialDone || isPlaying}
             onClick={() => !officialDone && setMode("official")}
             className={cn(
-              "rounded-lg px-3.5 py-2 font-semibold transition sm:py-1.5",
+              "rounded-full px-3.5 py-2 font-semibold transition sm:py-1.5",
               officialDone
-                ? "cursor-not-allowed text-mint/70"
+                ? "cursor-not-allowed text-signal/70"
                 : mode === "official"
-                  ? "bg-mint text-onyx"
-                  : "text-chalk-muted hover:text-chalk"
+                  ? "bg-mellow text-space"
+                  : "text-mid hover:text-mellow"
             )}
           >
             {officialDone ? (
@@ -178,27 +211,27 @@ export default function ReactionTimePage() {
             disabled={isPlaying}
             onClick={() => setMode("practice")}
             className={cn(
-              "rounded-lg px-3.5 py-2 font-semibold transition sm:py-1.5",
+              "rounded-full px-3.5 py-2 font-semibold transition sm:py-1.5",
               mode === "practice" || officialDone
-                ? "bg-indigo-electric text-white"
-                : "text-chalk-muted hover:text-chalk"
+                ? "bg-signal text-mellow"
+                : "text-mid hover:text-mellow"
             )}
           >
             Free Practice
           </button>
         </div>
 
-        <div className="hidden items-center gap-3 font-mono text-xs text-chalk-muted sm:flex">
+        <div className="hidden items-center gap-3 font-mono text-xs text-mid sm:flex">
           {personalBest && (
             <span>
               PB{" "}
-              <strong className="text-chalk">
+              <strong className="text-mellow">
                 {formatRawScore("reaction-time", personalBest.rawValue)}
               </strong>
             </span>
           )}
           {officialDone && officialAttempt && (
-            <span className="text-mint">
+            <span className="font-semibold text-signal">
               Today {formatRawScore("reaction-time", officialAttempt.rawValue)}
             </span>
           )}
@@ -217,21 +250,27 @@ export default function ReactionTimePage() {
           }
         />
       ) : phase === "intro" ? (
-        <div className="grid items-center gap-7 rounded-3xl border border-white/15 bg-onyx-surface p-6 sm:p-10 lg:grid-cols-12">
+        <div className="grid items-center gap-7 rounded-[28px] border border-mellow/12 bg-space-elevated p-6 shadow-card sm:p-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-mint">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-signal">
               <Zap className="h-3.5 w-3.5" />
               <span>Visuomotor Speed</span>
             </div>
 
-            <h1 className="mt-3 font-display text-5xl uppercase leading-[0.95] tracking-wide text-white sm:text-6xl">
-              TAP ON MINT
-            </h1>
+            <div className="mt-3 flex items-start gap-2.5">
+              <h1 className="font-archivo text-4xl leading-[1.02] tracking-tight text-mellow sm:text-5xl">
+                Reaction Time Test
+              </h1>
+              <DoodleAsterisk
+                color="#FF3B30"
+                className="mt-1 h-7 w-7 shrink-0"
+              />
+            </div>
 
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-chalk-muted sm:text-base">
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-mid sm:text-base">
               The field arms in crimson for a random delay. Strike the instant
-              it flips to tropical mint—captured on pointer-down for raw
-              millisecond precision.
+              it flips to green, captured on pointer-down for raw millisecond
+              precision.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -243,57 +282,91 @@ export default function ReactionTimePage() {
                   e.preventDefault();
                   handleActionTrigger();
                 }}
-                className="inline-flex w-full touch-manipulation items-center justify-center gap-2.5 rounded-xl bg-mint px-6 py-4 text-sm font-bold text-onyx transition hover:bg-mint-bright sm:w-auto sm:py-3.5"
+                className="inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2.5 rounded-full bg-signal px-7 py-3.5 text-sm font-semibold text-mellow transition hover:bg-signal-hover sm:w-auto"
               >
                 <span>Start Reflex Check</span>
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
 
-              <span className="hidden font-mono text-xs text-chalk-subtle sm:inline">
+              <span className="hidden font-mono text-xs text-mid sm:inline">
                 or press{" "}
-                <kbd className="rounded border border-white/20 bg-onyx px-2 py-0.5 text-chalk">
+                <kbd className="rounded-md border border-mellow/15 bg-space px-2 py-0.5 text-mellow">
                   Space
                 </kbd>
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-onyx p-5 lg:col-span-5">
-            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-chalk-subtle">
+          <div className="rounded-2xl border border-mellow/10 bg-space p-5 lg:col-span-5">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-mid">
               Signal Sequence
             </div>
             <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between rounded-xl border border-signal-crimson/40 bg-signal-crimson/15 px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl border border-signal/35 bg-signal/12 px-4 py-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-signal-crimson" />
-                  <span className="text-xs font-semibold text-white">
-                    Hold on Crimson
+                  <span className="h-2.5 w-2.5 rounded-full bg-signal" />
+                  <span className="text-xs font-semibold text-mellow">
+                    Hold on Red
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-chalk-muted">
-                  1.5–4.1s
-                </span>
+                <span className="font-mono text-[11px] text-mid">1.5–4.1s</span>
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-mint/45 bg-mint/15 px-4 py-3">
+              <div className="flex items-center justify-between rounded-xl border border-mint/35 bg-mint/10 px-4 py-3">
                 <div className="flex items-center gap-2.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-mint" />
                   <span className="text-xs font-semibold text-mint">
-                    Strike on Mint
+                    Strike on Green
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-mint">~215 ms</span>
+                <span className="font-mono text-[11px] font-semibold text-mint">
+                  ~215 ms
+                </span>
               </div>
             </div>
-            <p className="mt-4 text-[11px] leading-relaxed text-chalk-subtle">
+            <p className="mt-4 text-[11px] leading-relaxed text-mid">
               {mode === "official" && !officialDone
-                ? "Official daily attempt selected — feeds today's Brain Score."
-                : "Free practice selected — warm up as many times as you like."}
+                ? "Official daily attempt selected. Feeds today's Brain Score."
+                : "Free practice selected. Warm up as many times as you like."}
             </p>
+
+            {/* Optional Practice-only False Start Mode toggle */}
+            {(mode === "practice" || officialDone) && (
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-mellow/10 bg-space-elevated px-3.5 py-2.5">
+                <div>
+                  <div className="text-xs font-bold text-mellow">
+                    False Start Mode{" "}
+                    <span className="font-mono text-[10px] font-semibold text-signal">
+                      PRACTICE
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-mid">
+                    Occasional decoy flashes before green
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={falseStartMode}
+                  onClick={() => setFalseStartMode((v) => !v)}
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
+                    falseStartMode ? "bg-signal" : "bg-mellow/15"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-block h-4 w-4 rounded-full bg-mellow shadow-sm transition-transform",
+                      falseStartMode ? "translate-x-6" : "translate-x-1"
+                    )}
+                  />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       ) : (
-        /* Single persistent zero-lag tap arena for waiting / ready / early */
+        /* Persistent zero-lag tap arena (functional Red -> Green reaction mechanic intact) */
         <button
           type="button"
           onPointerDown={(e) => {
@@ -302,47 +375,50 @@ export default function ReactionTimePage() {
           }}
           className={cn(
             "relative flex min-h-[340px] w-full cursor-pointer touch-manipulation select-none flex-col items-center justify-center overflow-hidden rounded-3xl p-8 text-center sm:min-h-[420px]",
-            phase === "waiting" && "bg-[#D91E48] text-white",
-            phase === "ready" && "bg-mint text-onyx",
+            phase === "waiting" &&
+              (decoyFlash
+                ? "bg-[#9A2D12] text-mellow"
+                : "bg-[#D91E48] text-mellow"),
+            phase === "ready" && "bg-mint text-space",
             phase === "early" &&
-              "border border-signal-crimson/60 bg-onyx-surface text-chalk"
+              "border border-signal/60 bg-space-elevated text-mellow"
           )}
         >
           {phase === "waiting" && (
             <>
-              <span className="font-mono text-xs uppercase tracking-[0.22em] text-white/80">
+              <span className="font-mono text-xs uppercase tracking-[0.22em] text-mellow/80">
                 Hold Steady
               </span>
-              <h2 className="mt-3 font-display text-5xl uppercase tracking-wide sm:text-7xl">
-                WAIT FOR MINT
-              </h2>
+              <div className="mt-3 font-display text-5xl uppercase tracking-wide sm:text-7xl">
+                WAIT FOR GREEN
+              </div>
             </>
           )}
 
           {phase === "ready" && (
             <>
-              <span className="font-mono text-xs font-bold uppercase tracking-[0.24em] text-onyx/75">
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.24em] text-space/75">
                 Signal Live
               </span>
-              <h2 className="mt-2 font-display text-6xl uppercase tracking-wide sm:text-8xl">
+              <div className="mt-2 font-display text-6xl uppercase tracking-wide sm:text-8xl">
                 TAP NOW!
-              </h2>
+              </div>
             </>
           )}
 
           {phase === "early" && (
             <>
-              <span className="font-mono text-xs uppercase tracking-[0.2em] text-signal-crimson">
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-signal">
                 False Start · No Penalty
               </span>
-              <h2 className="mt-3 font-display text-5xl uppercase tracking-wide text-white">
+              <div className="mt-3 font-display text-5xl uppercase tracking-wide text-mellow">
                 TOO EARLY
-              </h2>
-              <p className="mt-2 max-w-sm text-sm text-chalk-muted">
+              </div>
+              <p className="mt-2 max-w-sm text-sm text-mid">
                 Your official attempt wasn&apos;t spent. Wait until the screen
-                flips to mint.
+                flips to green.
               </p>
-              <span className="mt-6 inline-flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-xs font-bold text-onyx">
+              <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-signal px-6 py-3 text-xs font-bold text-mellow">
                 <RotateCcw className="h-3.5 w-3.5" />
                 Tap to Re-Arm
               </span>
@@ -350,6 +426,8 @@ export default function ReactionTimePage() {
           )}
         </button>
       )}
+
+      <GameSeoSection gameId="reaction-time" />
     </div>
   );
 }

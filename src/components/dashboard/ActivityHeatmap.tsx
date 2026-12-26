@@ -8,13 +8,13 @@ interface ActivityHeatmapProps {
   weeks: HeatmapDayCell[][];
 }
 
-// 5-step Onyx -> Deep Indigo -> Electric Indigo -> Luminous Tropical Mint scale
+// 5-step Space Black -> Signal Red intensity scale
 const INTENSITY_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
-  0: "bg-white/[0.05] hover:bg-white/[0.12]",
-  1: "bg-[#3B18B8]/70 hover:bg-[#3B18B8]",
-  2: "bg-indigo-electric hover:bg-indigo-glow",
-  3: "bg-mint/65 hover:bg-mint/85",
-  4: "bg-mint shadow-[0_0_10px_rgba(136,249,192,0.45)]",
+  0: "bg-space-subtle hover:bg-[#26262C]",
+  1: "bg-signal/25 hover:bg-signal/40",
+  2: "bg-signal/50 hover:bg-signal/65",
+  3: "bg-signal/80 hover:bg-signal/95",
+  4: "bg-signal hover:bg-[#FF554B]",
 };
 
 export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
@@ -47,33 +47,34 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
   }, [weeks]);
 
   return (
-    <div className="rounded-3xl border border-white/12 bg-onyx-surface/90 p-6 shadow-panel backdrop-blur-xl sm:p-7">
+    <div className="rounded-[28px] border border-mellow/10 bg-space-elevated p-6 shadow-card sm:p-7">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="font-sans text-xl font-bold tracking-tight text-white sm:text-2xl">
+          <h2 className="font-archivo text-xl tracking-tight text-mellow sm:text-2xl">
             Consistency Calendar
           </h2>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-chalk-muted">
-            <strong className="text-mint">{totalPlayedDays}</strong> active
+          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-mid">
+            <strong className="text-signal">{totalPlayedDays}</strong> active
             sessions logged across 16 weeks
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {hoveredCell && !hoveredCell.isFuture ? (
-            <div className="rounded-full border border-mint/35 bg-onyx px-3.5 py-1 font-mono text-[11px] text-chalk">
+            <div className="rounded-full border border-mellow/12 bg-space px-3.5 py-1 font-mono text-[11px] text-mellow">
               <span>{hoveredCell.label}</span>
-              <span className="mx-2 text-white/25">·</span>
+              <span className="mx-2 text-mellow/25">·</span>
               {hoveredCell.gamesCount > 0 ? (
-                <span className="text-mint">
-                  {hoveredCell.gamesCount}/6 · Score {hoveredCell.compositeScore}
+                <span className="font-semibold text-signal">
+                  {hoveredCell.gamesCount}/6 · Score{" "}
+                  {hoveredCell.compositeScore}
                 </span>
               ) : (
-                <span className="text-chalk-subtle">REST DAY</span>
+                <span className="text-mid">REST DAY</span>
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-mid">
               <span>Less</span>
               {([0, 1, 2, 3, 4] as const).map((lvl) => (
                 <span
@@ -97,7 +98,7 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
             {monthLabels.map((m, idx) => (
               <div
                 key={idx}
-                className="w-4 flex-1 text-[10px] uppercase tracking-wider text-chalk-subtle"
+                className="w-4 flex-1 text-[10px] uppercase tracking-wider text-mid"
               >
                 {m}
               </div>
@@ -106,7 +107,7 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
 
           <div className="flex items-start gap-2">
             {/* Day labels */}
-            <div className="grid w-7 shrink-0 grid-rows-7 gap-1.5 font-mono text-[10px] text-chalk-subtle">
+            <div className="grid w-7 shrink-0 grid-rows-7 gap-1.5 font-mono text-[10px] text-mid">
               <span className="h-4 leading-4" />
               <span className="h-4 leading-4">Mon</span>
               <span className="h-4 leading-4" />
@@ -146,7 +147,7 @@ export function ActivityHeatmap({ weeks }: ActivityHeatmapProps) {
                           "h-4 w-full min-w-[14px] rounded-[4px] transition-transform duration-150 hover:scale-125",
                           INTENSITY_CLASSES[cell.intensity],
                           cell.isToday &&
-                            "ring-2 ring-mint ring-offset-2 ring-offset-onyx-surface"
+                            "ring-2 ring-mellow ring-offset-2 ring-offset-space-elevated"
                         )}
                       />
                     );

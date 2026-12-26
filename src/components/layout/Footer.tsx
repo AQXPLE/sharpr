@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
+import { DailyBenchmarkLockup } from "@/components/editorial/DailyBenchmarkLogo";
+import { HoldToConfirm } from "@/components/lab/HoldToConfirm";
 import { useSharpR } from "@/context/SharpRContext";
 
 export function Footer() {
@@ -23,95 +25,100 @@ export function Footer() {
   };
 
   return (
-    <footer className="mt-24 border-t border-white/10 bg-onyx/80">
+    <footer className="mt-20 border-t border-mellow/10 bg-space-elevated/70">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
           <div>
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/sharpr-logo.png"
-                alt="Daily Benchmark logo"
-                width={26}
-                height={26}
-                className="h-6 w-6 rounded-md border border-white/10 object-cover"
-              />
-              <div className="flex items-baseline">
-                <span className="font-sans text-xl font-bold tracking-tight text-chalk">
-                  Daily Benchmark
-                </span>
-                <span className="font-serif text-2xl text-mint">.</span>
-              </div>
-              <span className="ml-1 rounded-full border border-white/15 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-chalk-muted">
-                Build 01
-              </span>
-            </div>
-            <p className="mt-2 max-w-sm text-sm text-chalk-muted">
-              Measured against who you were last week, never against strangers.
-              Core benchmarks remain free without limits.
+            <DailyBenchmarkLockup
+              theme="dark"
+              markClassName="h-8 w-8"
+              textClassName="text-[23px]"
+            />
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-mid">
+              Measure your mind against yesterday, not against strangers. Every
+              test is free with unlimited practice.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-chalk-muted">
-            <Link href="/" className="transition hover:text-mint">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-mid">
+            <Link href="/" className="transition hover:text-signal">
               Home
             </Link>
-            <Link href="/games/reaction-time" className="transition hover:text-mint">
+            <Link
+              href="/games/reaction-time"
+              className="transition hover:text-signal"
+            >
               Reflex
             </Link>
-            <Link href="/games/number-memory" className="transition hover:text-mint">
+            <Link
+              href="/games/number-memory"
+              className="transition hover:text-signal"
+            >
               Numbers
             </Link>
-            <Link href="/games/visual-memory" className="transition hover:text-mint">
+            <Link
+              href="/games/visual-memory"
+              className="transition hover:text-signal"
+            >
               Visual
             </Link>
-            <Link href="/games/typing-speed" className="transition hover:text-mint">
+            <Link
+              href="/games/typing-speed"
+              className="transition hover:text-signal"
+            >
               Typing
             </Link>
-            <Link href="/games/color-clash" className="transition hover:text-mint">
+            <Link
+              href="/games/color-clash"
+              className="transition hover:text-signal"
+            >
               Color Clash
             </Link>
-            <Link href="/games/speed-math" className="transition hover:text-mint">
+            <Link
+              href="/games/speed-math"
+              className="transition hover:text-signal"
+            >
               Speed Math
             </Link>
-            <Link href="/dashboard" className="transition hover:text-mint">
+            <Link href="/research" className="transition hover:text-signal">
+              Research
+            </Link>
+            <Link href="/dashboard" className="transition hover:text-signal">
               Dashboard
             </Link>
-            <Link href="/login" className="transition hover:text-mint">
+            <Link href="/login" className="transition hover:text-signal">
               Sign in
             </Link>
           </div>
         </div>
 
-        {/* Quiet Local Data Controls */}
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/[0.07] pt-6 font-mono text-[11px] text-chalk-subtle sm:flex-row sm:items-center">
-          <div>
-            Daily Benchmark · Personal cognitive progress tracker
-          </div>
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-mellow/10 pt-6 font-mono text-[11px] text-mid sm:flex-row sm:items-center">
+          <div>Daily Benchmark · Personal cognitive progress tracker</div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {todaysOfficialCount > 0 && (
-              <button
-                type="button"
-                onClick={handleResetToday}
-                className="inline-flex items-center gap-1.5 rounded-full border border-mint/40 px-3 py-1 text-[11px] text-mint transition hover:bg-mint hover:text-onyx"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Reset Today&apos;s Runs
-              </button>
+              <HoldToConfirm
+                label="Hold to Reset Today"
+                holdingLabel="Resetting..."
+                confirmedLabel="Today Cleared"
+                variant="mint"
+                icon={<RotateCcw className="h-3 w-3" />}
+                onConfirm={handleResetToday}
+              />
             )}
-            <button
-              type="button"
-              onClick={handleResetAll}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 text-[11px] text-chalk-muted transition hover:border-white/35 hover:text-chalk"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Clear Local Data
-            </button>
+            <HoldToConfirm
+              label="Hold to Clear Local Data"
+              holdingLabel="Clearing..."
+              confirmedLabel="Cleared"
+              variant="subtle"
+              icon={<RotateCcw className="h-3 w-3" />}
+              onConfirm={handleResetAll}
+            />
           </div>
         </div>
 
         {toast && (
-          <div className="mt-4 rounded-xl border border-mint/30 bg-mint/10 px-4 py-2.5 text-center font-mono text-xs text-mint">
+          <div className="mt-4 rounded-2xl border border-signal/35 bg-signal-soft px-4 py-2.5 text-center font-mono text-xs font-medium text-signal">
             {toast}
           </div>
         )}

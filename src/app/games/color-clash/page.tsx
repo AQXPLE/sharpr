@@ -5,49 +5,49 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Palette } from "lucide-react";
 import { GameResultCard } from "@/components/games/GameResultCard";
+import { GameSeoSection } from "@/components/games/GameSeoSection";
+import { HandUnderline } from "@/components/editorial/Doodles";
 import { useSharpR } from "@/context/SharpRContext";
 import { PlayMode } from "@/lib/types";
 import { formatRawScore } from "@/lib/scoring";
 import { RecordAttemptResult } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
-type ColorKey = "green" | "purple" | "red" | "yellow";
+type ColorKey = "green" | "purple" | "red" | "yellow" | "orange" | "blue";
 type DurationOpt = 30 | 60;
 
+// Functional Stroop test ink colors calibrated for high contrast against Space Black (#0B0B0D)
 const COLOR_OPTIONS: Array<{
   key: ColorKey;
   label: string;
   hex: string;
   keyHint: string;
   dotClass: string;
-  buttonStyle: string;
+  hoverRing: string;
 }> = [
   {
     key: "green",
     label: "Green",
-    hex: "#88F9C0",
+    hex: "#34D399",
     keyHint: "1",
-    dotClass: "bg-mint",
-    buttonStyle:
-      "border-mint/40 bg-mint/10 text-mint hover:bg-mint hover:text-onyx",
+    dotClass: "bg-[#34D399]",
+    hoverRing: "hover:border-[#34D399]",
   },
   {
     key: "purple",
     label: "Purple",
-    hex: "#8B5CF6",
+    hex: "#A78BFA",
     keyHint: "2",
-    dotClass: "bg-[#8B5CF6]",
-    buttonStyle:
-      "border-indigo-electric/55 bg-indigo-electric/15 text-[#C4B5FD] hover:bg-indigo-electric hover:text-white",
+    dotClass: "bg-[#A78BFA]",
+    hoverRing: "hover:border-[#A78BFA]",
   },
   {
     key: "red",
     label: "Red",
-    hex: "#F43F5E",
+    hex: "#FF3B30",
     keyHint: "3",
-    dotClass: "bg-signal-crimson",
-    buttonStyle:
-      "border-signal-crimson/45 bg-signal-crimson/15 text-[#FDA4AF] hover:bg-signal-crimson hover:text-white",
+    dotClass: "bg-[#FF3B30]",
+    hoverRing: "hover:border-[#FF3B30]",
   },
   {
     key: "yellow",
@@ -55,10 +55,33 @@ const COLOR_OPTIONS: Array<{
     hex: "#FACC15",
     keyHint: "4",
     dotClass: "bg-[#FACC15]",
-    buttonStyle:
-      "border-amber-400/45 bg-amber-400/15 text-amber-200 hover:bg-amber-400 hover:text-onyx",
+    hoverRing: "hover:border-[#FACC15]",
+  },
+  {
+    key: "orange",
+    label: "Orange",
+    hex: "#FB923C",
+    keyHint: "5",
+    dotClass: "bg-[#FB923C]",
+    hoverRing: "hover:border-[#FB923C]",
+  },
+  {
+    key: "blue",
+    label: "Blue",
+    hex: "#60A5FA",
+    keyHint: "6",
+    dotClass: "bg-[#60A5FA]",
+    hoverRing: "hover:border-[#60A5FA]",
   },
 ];
+
+// Visually similar pairs introduced occasionally at 6-color difficulty
+const SIMILAR_PAIRS: Partial<Record<ColorKey, ColorKey>> = {
+  red: "orange",
+  orange: "red",
+  blue: "purple",
+  purple: "blue",
+};
 
 interface StroopPrompt {
   wordLabel: string;
@@ -70,19 +93,43 @@ interface StroopPrompt {
 const INITIAL_PROMPT: StroopPrompt = {
   wordLabel: "RED",
   inkKey: "green",
-  inkHex: "#88F9C0",
+  inkHex: "#34D399",
   id: 0,
 };
 
-function nextStroopPrompt(prevId: number, prevInk?: ColorKey): StroopPrompt {
-  const inkPool = prevInk
-    ? COLOR_OPTIONS.filter((c) => c.key !== prevInk)
-    : COLOR_OPTIONS;
+function getActiveColorCount(elapsedSec: number): 4 | 5 | 6 {
+  if (elapsedSec >= 20) return 6;
+  if (elapsedSec >= 10) return 5;
+  return 4;
+}
+
+function nextStroopPrompt(
+  prevId: number,
+  activeCount: 4 | 5 | 6,
+  prevInk?: ColorKey
+): StroopPrompt {
+  const pool = COLOR_OPTIONS.slice(0, activeCount);
+  const inkPool = prevInk ? pool.filter((c) => c.key !== prevInk) : pool;
   const ink = inkPool[Math.floor(Math.random() * inkPool.length)];
-  // 80% incongruent (conflicting word vs ink) for authentic Stroop challenge
+
+  if (activeCount === 6 && Math.random() < 0.35) {
+    const similarKey = SIMILAR_PAIRS[ink.key];
+    const similarWord = similarKey
+      ? pool.find((c) => c.key === similarKey)
+      : undefined;
+    if (similarWord) {
+      return {
+        wordLabel: similarWord.label.toUpperCase(),
+        inkKey: ink.key,
+        inkHex: ink.hex,
+        id: prevId + 1,
+      };
+    }
+  }
+
   const incongruent = Math.random() < 0.8;
   const wordCandidates = incongruent
-    ? COLOR_OPTIONS.filter((c) => c.key !== ink.key)
+    ? pool.filter((c) => c.key !== ink.key)
     : [ink];
   const word =
     wordCandidates[Math.floor(Math.random() * wordCandidates.length)];
@@ -108,6 +155,7 @@ export default function ColorClashPage() {
   const [duration, setDuration] = useState<DurationOpt>(30);
   const [phase, setPhase] = useState<"intro" | "playing" | "result">("intro");
   const [timeLeft, setTimeLeft] = useState<number>(30);
+  const [activeColorCount, setActiveColorCount] = useState<4 | 5 | 6>(4);
   const [prompt, setPrompt] = useState<StroopPrompt>(INITIAL_PROMPT);
   const [score, setScore] = useState<number>(0);
   const [mistakes, setMistakes] = useState<number>(0);
@@ -164,7 +212,8 @@ export default function ColorClashPage() {
       setFeedback("none");
       setResult(null);
       setTimeLeft(dur);
-      setPrompt(nextStroopPrompt(0));
+      setActiveColorCount(4);
+      setPrompt(nextStroopPrompt(0, 4));
       startTimeRef.current = Date.now();
       setPhase("playing");
     },
@@ -177,6 +226,7 @@ export default function ColorClashPage() {
       const elapsed = (Date.now() - startTimeRef.current) / 1000;
       const rem = Math.max(0, Math.ceil(duration - elapsed));
       setTimeLeft(rem);
+      setActiveColorCount(getActiveColorCount(elapsed));
       if (elapsed >= duration) {
         clearInterval(interval);
         finishSprint();
@@ -204,7 +254,10 @@ export default function ColorClashPage() {
         setFeedback("miss");
       }
 
-      setPrompt((p) => nextStroopPrompt(p.id, p.inkKey));
+      const elapsed = (Date.now() - startTimeRef.current) / 1000;
+      const nextCount = getActiveColorCount(elapsed);
+      setActiveColorCount(nextCount);
+      setPrompt((p) => nextStroopPrompt(p.id, nextCount, p.inkKey));
     },
     [phase, prompt.inkKey]
   );
@@ -212,7 +265,8 @@ export default function ColorClashPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (phase !== "playing") return;
-      const found = COLOR_OPTIONS.find((c) => c.keyHint === e.key);
+      const visibleOptions = COLOR_OPTIONS.slice(0, activeColorCount);
+      const found = visibleOptions.find((c) => c.keyHint === e.key);
       if (found) {
         e.preventDefault();
         handleChoice(found.key);
@@ -220,7 +274,7 @@ export default function ColorClashPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, handleChoice]);
+  }, [phase, activeColorCount, handleChoice]);
 
   const totalAnswers = score + mistakes;
   const accuracy =
@@ -229,24 +283,24 @@ export default function ColorClashPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-14 pt-5 sm:px-6 sm:pt-8">
       {/* Top Row */}
-      <div className="mb-6 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 border-b border-mellow/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center justify-between sm:justify-start sm:gap-4">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-chalk-muted transition hover:text-mint"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-mid transition hover:text-signal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>All Drills</span>
           </Link>
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-mint">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-signal">
             <Palette className="h-3.5 w-3.5" />
             <span>Cognitive Control</span>
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
-          <div className="inline-flex rounded-xl border border-white/15 bg-onyx-surface p-1 text-xs">
+          <div className="inline-flex rounded-full border border-mellow/12 bg-space-elevated p-1 text-xs shadow-sm">
             <button
               type="button"
               disabled={officialDone || phase === "playing"}
@@ -257,12 +311,12 @@ export default function ColorClashPage() {
                 }
               }}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 officialDone
-                  ? "cursor-not-allowed text-mint/70"
+                  ? "cursor-not-allowed text-signal/70"
                   : mode === "official"
-                    ? "bg-mint text-onyx"
-                    : "text-chalk-muted hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow"
               )}
             >
               {officialDone ? (
@@ -279,17 +333,17 @@ export default function ColorClashPage() {
               disabled={phase === "playing"}
               onClick={() => setMode("practice")}
               className={cn(
-                "rounded-lg px-3 py-1.5 font-semibold transition",
+                "rounded-full px-3 py-1.5 font-semibold transition",
                 mode === "practice" || officialDone
-                  ? "bg-indigo-electric text-white"
-                  : "text-chalk-muted hover:text-chalk"
+                  ? "bg-signal text-mellow"
+                  : "text-mid hover:text-mellow"
               )}
             >
               Practice
             </button>
           </div>
 
-          <div className="inline-flex rounded-xl border border-white/15 bg-onyx-surface p-1 font-mono text-xs">
+          <div className="inline-flex rounded-full border border-mellow/12 bg-space-elevated p-1 font-mono text-xs shadow-sm">
             {([30, 60] as const).map((d) => (
               <button
                 key={d}
@@ -300,10 +354,10 @@ export default function ColorClashPage() {
                   if (d !== 30) setMode("practice");
                 }}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 font-bold transition",
+                  "rounded-full px-2.5 py-1.5 font-bold transition",
                   duration === d
-                    ? "bg-white/15 text-mint"
-                    : "text-chalk-muted hover:text-chalk"
+                    ? "bg-mellow text-space"
+                    : "text-mid hover:text-mellow"
                 )}
               >
                 {d}s
@@ -319,27 +373,27 @@ export default function ColorClashPage() {
           result={result}
           extraDetail={
             <div className="mx-auto grid max-w-lg grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Matches
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-chalk">
+                <div className="mt-1 font-mono text-lg font-bold text-mellow">
                   {score}
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Accuracy
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-mint">
+                <div className="mt-1 font-mono text-lg font-bold text-signal">
                   {accuracy}%
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-onyx p-3">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-chalk-subtle">
+              <div className="rounded-xl border border-mellow/10 bg-space p-3">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-mid">
                   Best Streak
                 </div>
-                <div className="mt-1 font-mono text-lg font-bold text-chalk">
+                <div className="mt-1 font-mono text-lg font-bold text-mellow">
                   {maxCombo}×
                 </div>
               </div>
@@ -353,30 +407,36 @@ export default function ColorClashPage() {
           }
         />
       ) : phase === "intro" ? (
-        <div className="rounded-3xl border border-white/15 bg-onyx-surface p-6 sm:p-9">
-          {/* Clear Title & How-to-Play Description */}
+        <div className="rounded-[28px] border border-mellow/12 bg-space-elevated p-6 shadow-card sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="font-sans text-3xl font-bold tracking-tight text-white">
-                Color Clash
+              <h1 className="font-archivo text-3xl tracking-tight text-mellow sm:text-4xl">
+                <span className="relative inline-block">
+                  Stroop Test
+                  <HandUnderline
+                    color="#FF3B30"
+                    className="absolute -bottom-1.5 left-0 h-3 w-full"
+                  />
+                </span>
+                : Color Clash
               </h1>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-chalk-muted">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-mid">
                 A color name flashes in a{" "}
-                <strong className="text-chalk">different ink color</strong>.
-                Ignore what the word says—tap the button matching the{" "}
-                <strong className="text-mint">color of the letters</strong> as
+                <strong className="text-mellow">different ink color</strong>.
+                Ignore what the word says. Tap the button matching the{" "}
+                <strong className="text-signal">color of the letters</strong> as
                 fast as you can for {duration} seconds.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-xs text-chalk-muted">
+            <div className="flex items-center gap-3 font-mono text-xs text-mid">
               {personalBest && (
                 <span>
                   PB {formatRawScore("color-clash", personalBest.rawValue)}
                 </span>
               )}
               {officialDone && officialAttempt && (
-                <span className="text-mint">
+                <span className="font-semibold text-signal">
                   Today{" "}
                   {formatRawScore("color-clash", officialAttempt.rawValue)}
                 </span>
@@ -384,30 +444,31 @@ export default function ColorClashPage() {
             </div>
           </div>
 
-          {/* Crystal-Clear Visual Example */}
-          <div className="my-7 rounded-2xl border border-white/10 bg-onyx p-5 sm:p-6">
-            <div className="text-center font-mono text-[10px] uppercase tracking-[0.18em] text-chalk-subtle">
-              Quick Example
+          {/* High-contrast dark Stroop example */}
+          <div className="my-7 rounded-2xl border border-mellow/10 bg-space p-5 sm:p-6">
+            <div className="text-center font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-mid">
+              Quick Example · Starts at 4 colors, ramps to 6
             </div>
 
             <div className="mt-4 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-8">
               <div className="text-center">
                 <div
-                  className="font-display text-6xl tracking-wide"
-                  style={{ color: "#88F9C0" }}
+                  className="font-archivo text-5xl tracking-wide sm:text-6xl"
+                  style={{ color: "#34D399" }}
                 >
                   RED
                 </div>
-                <div className="mt-1 text-xs text-chalk-muted">
-                  Word says <span className="text-chalk">RED</span>, ink is{" "}
-                  <span className="font-semibold text-mint">GREEN</span>
+                <div className="mt-1.5 text-xs text-mid">
+                  Word says{" "}
+                  <span className="font-semibold text-mellow">RED</span>, ink is{" "}
+                  <span className="font-bold text-[#34D399]">GREEN</span>
                 </div>
               </div>
 
-              <ArrowRight className="hidden h-5 w-5 text-chalk-subtle sm:block" />
+              <ArrowRight className="hidden h-5 w-5 text-mid sm:block" />
 
-              <div className="inline-flex items-center gap-2.5 rounded-2xl border-2 border-mint bg-mint/15 px-5 py-3 text-sm font-bold text-mint">
-                <span className="h-3.5 w-3.5 rounded-full bg-mint" />
+              <div className="inline-flex items-center gap-2.5 rounded-full border-2 border-[#34D399] bg-space-elevated px-5 py-3 text-sm font-bold text-[#34D399]">
+                <span className="h-3.5 w-3.5 rounded-full bg-[#34D399]" />
                 <span>Tap Green</span>
                 <Check className="h-4 w-4" />
               </div>
@@ -415,10 +476,10 @@ export default function ColorClashPage() {
           </div>
 
           <div className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center">
-            <span className="text-xs text-chalk-muted">
-              Tap the 4 color buttons or press keys{" "}
-              <kbd className="rounded border border-white/15 bg-onyx px-1.5 py-0.5 font-mono text-chalk">
-                1–4
+            <span className="text-xs text-mid">
+              Tap the color buttons or press keys{" "}
+              <kbd className="rounded-md border border-mellow/15 bg-space px-1.5 py-0.5 font-mono text-mellow">
+                1–6
               </kbd>
               .
             </span>
@@ -428,7 +489,7 @@ export default function ColorClashPage() {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => startSprint()}
-              className="inline-flex touch-manipulation items-center justify-center gap-2 rounded-xl bg-mint px-6 py-3.5 text-sm font-bold text-onyx transition hover:bg-mint-bright"
+              className="inline-flex min-h-[48px] touch-manipulation items-center justify-center gap-2 rounded-full bg-signal px-7 py-3 text-sm font-semibold text-mellow transition hover:bg-signal-hover"
             >
               <span>Start {duration}s Sprint</span>
               <ArrowRight className="h-4 w-4" />
@@ -436,93 +497,103 @@ export default function ColorClashPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-3xl border border-white/15 bg-onyx-surface p-5 sm:p-8">
+        <div className="rounded-[28px] border border-mellow/12 bg-space-elevated p-5 shadow-card sm:p-8">
           {/* HUD */}
           <div className="flex items-center justify-between font-mono">
             <div>
-              <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+              <div className="text-[10px] uppercase tracking-widest text-mid">
                 Time
               </div>
-              <div className="text-2xl font-bold tabular-nums text-mint sm:text-3xl">
+              <div className="font-archivo text-2xl tabular-nums text-signal sm:text-3xl">
                 {timeLeft}s
               </div>
             </div>
             <div className="text-center">
-              <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+              <div className="text-[10px] uppercase tracking-widest text-mid">
                 Streak
               </div>
-              <div className="text-2xl font-bold tabular-nums text-chalk sm:text-3xl">
+              <div className="font-archivo text-2xl tabular-nums text-mellow sm:text-3xl">
                 {combo}×
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[10px] uppercase tracking-widest text-chalk-subtle">
+              <div className="text-[10px] uppercase tracking-widest text-mid">
                 Score
               </div>
-              <div className="text-2xl font-bold tabular-nums text-white sm:text-3xl">
+              <div className="font-archivo text-2xl tabular-nums text-mellow sm:text-3xl">
                 {score}
               </div>
             </div>
           </div>
 
-          {/* Word Stage */}
+          {/* High-Contrast Dark Stroop Word Stage */}
           <motion.div
             key={prompt.id}
-            initial={{ scale: 0.94, opacity: 0.7 }}
+            initial={{ scale: 0.96, opacity: 0.7 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.1 }}
             className={cn(
-              "my-6 flex min-h-[155px] flex-col items-center justify-center rounded-2xl border bg-onyx p-6 text-center transition-colors sm:min-h-[185px]",
+              "my-6 flex min-h-[155px] flex-col items-center justify-center rounded-2xl border bg-space p-6 text-center transition-colors sm:min-h-[185px]",
               feedback === "miss"
-                ? "border-signal-crimson/70"
+                ? "border-signal"
                 : feedback === "hit"
-                  ? "border-mint/45"
-                  : "border-white/10"
+                  ? "border-mellow/30"
+                  : "border-mellow/12"
             )}
           >
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-chalk-subtle">
-              Match the ink color (ignore the word)
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-mid">
+              Match the ink color · {activeColorCount} colors active
             </span>
             <div
-              className="mt-2 select-none font-display text-6xl tracking-wide sm:text-7xl"
+              className="mt-2 select-none font-archivo text-5xl tracking-wide sm:text-7xl"
               style={{ color: prompt.inkHex }}
             >
               {prompt.wordLabel}
             </div>
           </motion.div>
 
-          {/* 2x2 Tactile Color Pads with solid color swatches */}
-          <div className="grid grid-cols-2 gap-3">
-            {COLOR_OPTIONS.map((opt) => (
-              <button
+          {/* Chunky Embossed Color Pads (4 -> 5 -> 6 functional Stroop colors) */}
+          <div
+            className={cn(
+              "grid gap-3",
+              activeColorCount > 4
+                ? "grid-cols-2 sm:grid-cols-3"
+                : "grid-cols-2"
+            )}
+          >
+            {COLOR_OPTIONS.slice(0, activeColorCount).map((opt) => (
+              <motion.button
                 key={opt.key}
                 type="button"
+                whileTap={{ y: 2, scale: 0.98 }}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   handleChoice(opt.key);
                 }}
                 className={cn(
-                  "flex min-h-[64px] touch-manipulation select-none items-center justify-between rounded-2xl border px-4 py-4 text-base font-bold transition active:scale-[0.97] sm:min-h-[72px] sm:px-5",
-                  opt.buttonStyle
+                  "chunky-icon flex min-h-[60px] touch-manipulation select-none items-center justify-between rounded-2xl border border-mellow/12 px-4 py-3.5 text-base font-bold text-mellow transition sm:min-h-[66px] sm:px-5",
+                  opt.hoverRing
                 )}
               >
                 <span className="flex items-center gap-2.5">
                   <span
                     className={cn(
-                      "h-3.5 w-3.5 shrink-0 rounded-full",
+                      "h-4 w-4 shrink-0 rounded-full",
                       opt.dotClass
                     )}
                   />
                   <span>{opt.label}</span>
                 </span>
-                <span className="hidden font-mono text-xs opacity-60 sm:inline">
+                <span className="hidden font-mono text-xs text-mid sm:inline">
                   [{opt.keyHint}]
                 </span>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
       )}
+
+      <GameSeoSection gameId="color-clash" />
     </div>
   );
 }
