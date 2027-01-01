@@ -113,9 +113,6 @@ export const metadata: Metadata = {
       { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
-  other: {
-    "sideprojectors-verification": "7e469e959568649b348a86f82f7453b3",
-  },
 };
 
 export default function RootLayout({
